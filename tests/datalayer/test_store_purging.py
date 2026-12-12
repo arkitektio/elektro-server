@@ -500,7 +500,7 @@ async def test_referrers_of_sees_a_store_a_file_points_at(
     )
 
     await create_file(ctx, "held.abf", await create_folder(ctx, "DS"), store=store)
-    base = await DatalayerStore.objects.non_polymorphic().aget(pk=store.pk)
+    base = await DatalayerStore._base_manager.aget(pk=store.pk)
     assert type(base) is DatalayerStore
     assert await sync(storage.referrers_of)(base), (
         "a referenced store is still in use -- these bytes must not be collected"

@@ -27,7 +27,6 @@ dependencies = [
     "duckdb>=1.2.2",
     "django-taggit>=6.1.0",
     "django-health-check>=3.20.0",
-    "django-polymorphic>=4.1.0",
     "kante>=2.4.4",
     "uvicorn>=0.46.0",
     "pint>=0.25.3",
@@ -35,7 +34,7 @@ dependencies = [
     "pgvector>=0.5",
     "model2vec>=0.9",
     "arkitekt-service[telemetry]>=10.1",
-    "arkitekt-datalayer>=3.1.0",
+    "arkitekt-datalayer>=4.0.0",
 ]
 
 [dependency-groups]

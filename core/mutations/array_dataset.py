@@ -162,10 +162,12 @@ class SiteInputModel(BaseModel):
 
 class RecordingSiteInputModel(SiteInputModel):
     kind: enums.RecordingKind = enums.RecordingKind.VOLTAGE
+    variable: str | None = None
 
 
 class StimulusSiteInputModel(SiteInputModel):
     kind: enums.StimulusKind = enums.StimulusKind.CURRENT
+    input_port: str | None = None
 
 
 @kante.pydantic_input(
@@ -176,6 +178,10 @@ class RecordingSiteInput:
     kind: enums.RecordingKind = strawberry.field(
         default=enums.RecordingKind.VOLTAGE,
         description="What was recorded: a voltage, a current, or one named ionic current",
+    )
+    variable: str | None = strawberry.field(
+        default=None,
+        description="For kind STATE: '<mechanism>.<state or exposure>' of a mechanism the model pins",
     )
     model: strawberry.ID = strawberry.field(
         description="The neuron model this site is part of. `cell` and `location` are checked against its config"
@@ -207,6 +213,10 @@ class StimulusSiteInput:
         default=enums.StimulusKind.CURRENT,
         description="What was clamped: current or voltage",
     )
+    input_port: str | None = strawberry.field(
+        default=None,
+        description="The id of the model's input port the values were played into",
+    )
     model: strawberry.ID = strawberry.field(
         description="The neuron model this site is part of. `cell` and `location` are checked against its config"
     )
@@ -232,6 +242,8 @@ class SimulationStateInputModel(BaseModel):
     model: str
     duration: int
     dt: int | None = None
+    engine: enums.SimulationEngine = enums.SimulationEngine.NEURON
+    engine_version: str | None = None
 
 
 @kante.pydantic_input(
@@ -251,6 +263,13 @@ class SimulationStateInput:
     dt: kanne_scalars.Duration | None = strawberry.field(
         default=None,
         description="The integration time step (NEURON's dt). An integrator parameter, not the sampling period: a run can record more coarsely than it integrates",
+    )
+    engine: enums.SimulationEngine = strawberry.field(
+        default=enums.SimulationEngine.NEURON,
+        description="The engine that integrated the model",
+    )
+    engine_version: str | None = strawberry.field(
+        default=None, description="The engine's version"
     )
 
 
@@ -547,13 +566,13 @@ def assert_one_model_per_dataset(anchors: list) -> None:
     rivals, not detail.
     """
     runs = {
-        (spoke.model, spoke.dt, spoke.duration)
+        (spoke.model, spoke.dt, spoke.duration, spoke.engine)
         for anchor in anchors
         if (spoke := getattr(anchor, "simulation", None)) is not None
     }
     if len(runs) > 1:
         raise ValueError(
-            f"The anchors of one dataset state {len(runs)} different simulation states. A dataset was computed by one run: one model, one dt, one duration."
+            f"The anchors of one dataset state {len(runs)} different simulation states. A dataset was computed by one run: one model, one dt, one duration, one engine."
         )
     named = {
         spoke.model
@@ -955,6 +974,8 @@ def _write_anchor_spokes(
                 ),
                 "duration": input.simulation.duration,
                 "dt": input.simulation.dt,
+                "engine": input.simulation.engine.value,
+                "engine_version": input.simulation.engine_version,
             },
         )
 
@@ -964,6 +985,15 @@ def _site_fields(info: Info, site: SiteInputModel) -> dict:
     fields = site.model_dump(mode="json")
     model = get_for_org(models.NeuronModel, info, id=fields.pop("model"))
     sites_logic.assert_site_on_model(model, cell=site.cell, location=site.location)
+    if isinstance(site, RecordingSiteInputModel):
+        if (site.kind == enums.RecordingKind.STATE) != (site.variable is not None):
+            raise ValueError(
+                "A recording site names a variable exactly when its kind is STATE."
+            )
+        if site.variable is not None:
+            sites_logic.assert_variable_on_model(model, site.variable)
+    if isinstance(site, StimulusSiteInputModel) and site.input_port is not None:
+        sites_logic.assert_input_port_on_model(model, site.input_port)
     return {**fields, "model": model}
 
 

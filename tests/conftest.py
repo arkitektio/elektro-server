@@ -26,7 +26,7 @@ from pytest_django.fixtures import SettingsWrapper
 from strawberry.http.temporal_response import TemporalResponse
 from strawberry.types import ExecutionResult
 
-from core.models import ArrayDataset, Folder, ModEnvironment, NeuronModel
+from core.models import ArrayDataset, Folder, NeuronModel
 from tests.fixture_types import (
     AExecute,
     BackendStack,
@@ -746,9 +746,6 @@ def make_dataset(authenticated_context: HttpContext) -> DatasetFactory:
 def make_neuron_model(authenticated_context: HttpContext) -> NeuronModelFactory:
     """Factory: create a NeuronModel row (unique hash per row), with the space it owns.
 
-    environment is NOT NULL on NeuronModel, so one is minted automatically when
-    not supplied by the caller.
-
     The space is minted here too, exactly as ``create_neuron_model`` does: a model is a lineage
     container, so a row without one is a state the mutation never produces and every lineage
     read would have to special-case. One INDEX axis, nothing placeable.
@@ -759,14 +756,9 @@ def make_neuron_model(authenticated_context: HttpContext) -> NeuronModelFactory:
     def _make(
         context: HttpContext | None = None,
         name: str = "NeuronModel",
-        environment: ModEnvironment | None = None,
         json_model: Mapping[str, object] | None = None,
     ) -> NeuronModel:
         ctx = context or authenticated_context
-        if environment is None:
-            environment = ModEnvironment.objects.create(
-                name=f"env-{uuid.uuid4().hex}", organization=ctx.request.organization
-            )
         system = CoordinateSystem.objects.create(
             name=f"{name}/model",
             creator=ctx.request.user,
@@ -780,7 +772,6 @@ def make_neuron_model(authenticated_context: HttpContext) -> NeuronModelFactory:
             hash=uuid.uuid4().hex,
             json_model=json_model if json_model is not None else {},
             creator=ctx.request.user,
-            environment=environment,
             organization=ctx.request.organization,
             coordinate_system=system,
         )
@@ -827,9 +818,6 @@ def make_simulation_chain(
 
         ctx = context or authenticated_context
         creation = seed._creation(ctx)
-        environment = models.ModEnvironment.objects.create(
-            name=f"env-{uuid.uuid4().hex}", organization=ctx.request.organization
-        )
         nm_system = models.CoordinateSystem.objects.create(
             name="NeuronModel/model",
             creator=ctx.request.user,
@@ -843,7 +831,6 @@ def make_simulation_chain(
             hash=uuid.uuid4().hex,
             json_model=seed.SOMA_MODEL,
             creator=ctx.request.user,
-            environment=environment,
             organization=ctx.request.organization,
             coordinate_system=nm_system,
         )

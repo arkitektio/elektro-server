@@ -146,12 +146,8 @@ def _experiment_needs(experiment: models.Experiment) -> list[Model | None]:
 
 
 def _neuron_model_needs(model: models.NeuronModel) -> list[Model | None]:
-    """The mod environment a model is simulated with (its mechanisms are part of it), its file, and the model's own space."""
-    return [
-        model.environment,
-        model.environment.store,
-        *_space(model.coordinate_system),
-    ]
+    """The mechanisms a model pins, and the model's own space."""
+    return [*model.mechanisms.all(), *_space(model.coordinate_system)]
 
 
 def _model_collection_needs(collection: models.ModelCollection) -> list[Model | None]:
@@ -221,12 +217,10 @@ service.model_signal(annotationcollection, organization=org)
 
 
 # Cascading keys that point at something shared, not at a whole: a run's sites and state are its
-# dataset's, not part of the neuron model many runs simulate; a model is not part of the mod
-# environment many models are simulated with; a mapping is its workspace's, not its model's.
+# dataset's, not part of the neuron model many runs simulate; a mapping is its workspace's, not its model's.
 service.not_part_of(models.RecordingSite, "model")
 service.not_part_of(models.StimulusSite, "model")
 service.not_part_of(models.SimulationState, "model")
-service.not_part_of(models.NeuronModel, "environment")
 service.not_part_of(models.WorkspaceMapping, "model")
 
 

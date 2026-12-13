@@ -71,6 +71,37 @@ def assert_site_on_model(
         )
 
 
+def assert_variable_on_model(model: "models.NeuronModel", variable: str) -> None:
+    """Refuse a recorded variable that is not '<mechanism>.<state or exposure>' of a pinned mechanism."""
+    mech, _, name = variable.partition(".")
+    config = model.json_model if isinstance(model.json_model, dict) else {}
+    refs = {r["name"]: r["hash"] for r in config.get("mechanisms") or []}
+    if mech not in refs or not name:
+        raise ValueError(
+            f"A recorded variable is '<mechanism>.<state or exposure>' of a mechanism model '{model.name}' pins ({sorted(refs)}); got '{variable}'."
+        )
+    defn = model.mechanisms.get(hash=refs[mech]).definition
+    names = (
+        [s["name"] for s in defn.get("states", [])]
+        + [s for k in defn.get("kinetic_schemes", []) for s in k["states"]]
+        + list(defn.get("exposures", []))
+    )
+    if name not in names:
+        raise ValueError(
+            f"Mechanism '{mech}' has no state or exposure '{name}'. It has {names}."
+        )
+
+
+def assert_input_port_on_model(model: "models.NeuronModel", port: str) -> None:
+    """Refuse an input port the model's config does not declare."""
+    config = model.json_model if isinstance(model.json_model, dict) else {}
+    ports = [p["id"] for p in config.get("inputs") or []]
+    if port not in ports:
+        raise ValueError(
+            f"Model '{model.name}' has no input port '{port}'. Its ports are {ports}."
+        )
+
+
 def config_of(model: "models.NeuronModel") -> ModelConfigModel:
     """The model's config, each cell and section stamped with the model (and cell) it was read from.
 

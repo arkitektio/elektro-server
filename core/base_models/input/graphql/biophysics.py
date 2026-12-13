@@ -4,15 +4,16 @@ import strawberry
 from strawberry.experimental import pydantic
 
 from core import scalars
-from core.enums import DistributionKind, IonStyle
+from core.enums import BoundsTransform, DistributionKind, IonStyle
 from kanne_server import scalars as quantities
 
 from ..biophysics import (
     BiophysicsInputModel,
+    BoundsInputModel,
     CompartmentInputModel,
     DistributionInputModel,
     IonInputModel,
-    MechanismGlobalParamInputModel,
+    MechanismParamInputModel,
     SectionParamMapInputModel,
 )
 
@@ -45,6 +46,18 @@ class DistributionInput:
 
 
 @pydantic.input(
+    BoundsInputModel, description="The range a trainable parameter is fitted in."
+)
+class BoundsInput:
+    lower: quantities.GenericQuantity = strawberry.field(description="The lower bound.")
+    upper: quantities.GenericQuantity = strawberry.field(description="The upper bound.")
+    transform: BoundsTransform = strawberry.field(
+        default=BoundsTransform.LOG,
+        description="The space the parameter is optimized in. LOG needs lower > 0.",
+    )
+
+
+@pydantic.input(
     SectionParamMapInputModel,
     description="Input for a section parameter mapping of a biophysics model. (this will be set on the mechanisms of the compartments of the model)",
 )
@@ -57,21 +70,26 @@ class SectionParamMapInput:
     description: str | None = strawberry.field(
         default=None, description="Description of the parameter"
     )
+    trainable: bool = strawberry.field(
+        default=False, description="Whether a fit may change this parameter."
+    )
+    bounds: BoundsInput | None = strawberry.field(
+        default=None,
+        description="The range a fit keeps it in. Required when trainable.",
+    )
 
 
 @pydantic.input(
-    MechanismGlobalParamInputModel,
-    description="Input for a GLOBAL mechanism parameter (NEURON GLOBAL variable, e.g. q10_hh) — shared across every instance of the mechanism, set once at the model level.",
+    MechanismParamInputModel,
+    description="A mechanism parameter set for every instance of the mechanism in the model.",
 )
-class MechanismGlobalParamInput:
+class MechanismParamInput:
     mechanism: str = strawberry.field(
-        description="The mechanism that owns this GLOBAL parameter (e.g. 'hh')."
+        description="The mechanism that owns the parameter."
     )
-    param: str = strawberry.field(
-        description="The name of the GLOBAL parameter to set (e.g. 'q10')."
-    )
+    param: str = strawberry.field(description="The name of the parameter.")
     value: quantities.GenericQuantity = strawberry.field(
-        description="The value of the parameter, as a unit-bearing quantity (e.g. '2 dimensionless', '10 mV')."
+        description="The value, as a unit-bearing quantity (e.g. '2 dimensionless', '10 mV')."
     )
     description: str | None = strawberry.field(
         default=None, description="Description of the parameter"

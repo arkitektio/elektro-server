@@ -250,6 +250,14 @@ class RecordingKindChoices(TextChoices):
     VOLTAGE = "VOLTAGE", "Voltage"
     CURRENT = "CURRENT", "Current"
     INA = "INA", "Sodium current (ina)"
+    STATE = "STATE", "A mechanism's state or exposure, named by the site's variable"
+
+
+class SimulationEngineChoices(TextChoices):
+    """The engine that integrated a model."""
+
+    NEURON = "NEURON", "NEURON, running generated NMODL"
+    JAXLEY = "JAXLEY", "Jaxley"
 
 
 class StimulusKindChoices(TextChoices):
@@ -362,19 +370,30 @@ class DuckDBDataType(Enum):
     )
 
 
-@strawberry.enum
-class SynapseKind(str, Enum):
-    """Variety expresses the Type of Representation we are dealing with"""
-
-    EXP2SYN = "exp2syn"
-    GABAA = "gabaA"
+@strawberry.enum(description="The engine that integrated a model")
+class SimulationEngine(str, Enum):
+    NEURON = "NEURON"
+    JAXLEY = "JAXLEY"
 
 
-@strawberry.enum
-class ConnectionKind(str, Enum):
-    """Variety expresses the Type of Representation we are dealing with"""
+@strawberry.enum(
+    description="What an input port injects: a current, or a voltage it clamps to"
+)
+class InputPortKind(str, Enum):
+    CURRENT = "CURRENT"
+    VOLTAGE_CLAMP = "VOLTAGE_CLAMP"
 
-    SYNAPSE = "synapse"
+
+@strawberry.enum(description="What a mechanism check compared")
+class MechanismCheckKind(str, Enum):
+    CONVERSION = "CONVERSION"
+    VALIDATION = "VALIDATION"
+
+
+@strawberry.enum(description="The space a trainable parameter is optimized in")
+class BoundsTransform(str, Enum):
+    LINEAR = "LINEAR"
+    LOG = "LOG"
 
 
 @strawberry.enum
@@ -403,6 +422,7 @@ class RecordingKind(str, Enum):
     CURRENT = "CURRENT"
     TIME = "TIME"
     INA = "INA"
+    STATE = "STATE"
     UNKNOWN = "UNKNOWN"
 
 

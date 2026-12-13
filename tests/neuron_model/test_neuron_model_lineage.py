@@ -10,11 +10,7 @@ import pytest
 from kante.context import HttpContext
 from strawberry.types import ExecutionResult
 
-from core.models import (
-    ModEnvironment,
-    NeuronModel,
-    Transformation,
-)
+from core.models import NeuronModel, Transformation
 from tests.fixture_types import AExecute, NeuronModelFactory
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
@@ -55,19 +51,12 @@ def _config(v_init: str = "-67 mV") -> dict[str, object]:
     return {"cells": [], "vInit": v_init, "temperature": "36 degC"}
 
 
-async def _env(context: HttpContext, name: str) -> ModEnvironment:
-    return await ModEnvironment.objects.acreate(
-        name=name, organization=context.request.organization
-    )
-
-
 async def test_a_created_model_owns_a_space_with_one_index_axis(
     aexecute: AExecute, authenticated_context: HttpContext
 ) -> None:
-    env = await _env(authenticated_context, "env-space")
     res = await aexecute(
         CREATE_NEURON_MODEL,
-        {"input": {"name": "Solo", "environment": str(env.id), "config": _config()}},
+        {"input": {"name": "Solo", "config": _config()}},
     )
     assert not res.errors, res.errors
     assert res.data is not None
@@ -173,32 +162,6 @@ async def test_naming_the_parent_twice_is_refused(
     )
     assert res.errors
     assert not await NeuronModel.objects.filter(name="Ambiguous").aexists()
-
-
-async def test_environment_is_inherited_through_the_derivation(
-    aexecute: AExecute,
-    authenticated_context: HttpContext,
-    make_neuron_model: NeuronModelFactory,
-) -> None:
-    # Inheritance used to ride on the `parent` column. It now reads the first NEURON_MODEL
-    # source, which is the primary parent whichever way it was written.
-    env = await _env(authenticated_context, "inherited-env")
-    parent = await make_neuron_model(name="EnvSource", environment=env)
-    res = await aexecute(
-        CREATE_NEURON_MODEL,
-        {
-            "input": {
-                "name": "Inheritor",
-                "config": _config(),
-                "derivedFrom": [
-                    {"kind": "NEURON_MODEL", "neuronModel": str(parent.id)}
-                ],
-            }
-        },
-    )
-    assert not res.errors, res.errors
-    child = await NeuronModel.objects.aget(name="Inheritor")
-    assert child.environment_id == env.id
 
 
 async def test_derived_into_is_the_other_end_of_derived_from(

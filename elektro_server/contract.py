@@ -40,7 +40,7 @@ SCOPES = [
     ),
     Scope(
         key="elektro_models",
-        description="Build and change neuron models, mechanisms, mod environments and model workspaces.",
+        description="Build and change neuron models, mechanisms and model workspaces.",
     ),
     Scope(
         key="elektro_share",

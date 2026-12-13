@@ -4,15 +4,16 @@ import strawberry
 from strawberry.experimental import pydantic
 
 from core import scalars
-from core.enums import DistributionKind, IonStyle
+from core.enums import BoundsTransform, DistributionKind, IonStyle
 from kanne_server import scalars as quantities
 
 from ..biophysics import (
     BiophysicsModel,
+    BoundsModel,
     CompartmentModel,
     DistributionModel,
     IonModel,
-    MechanismGlobalParamModel,
+    MechanismParamModel,
     SectionParamMapModel,
 )
 
@@ -44,6 +45,13 @@ class Distribution:
     )
 
 
+@pydantic.type(BoundsModel, description="The range a trainable parameter is fitted in.")
+class Bounds:
+    lower: quantities.GenericQuantity
+    upper: quantities.GenericQuantity
+    transform: BoundsTransform
+
+
 @pydantic.type(
     SectionParamMapModel,
     description="Represents a section parameter mapping for a biophysics model. (this will be set on the mechanisms of the compartments of the model)",
@@ -57,15 +65,17 @@ class SectionParamMap:
     description: str | None = strawberry.field(
         default=None, description="Description of the parameter"
     )
+    trainable: bool = strawberry.field(description="Whether a fit may change it.")
+    bounds: Bounds | None = strawberry.field(description="The range a fit keeps it in.")
 
 
 @pydantic.type(
-    MechanismGlobalParamModel,
-    description="Represents a GLOBAL mechanism parameter (NEURON GLOBAL variable, e.g. q10_hh) — shared across every instance of the mechanism, set once at the model level.",
+    MechanismParamModel,
+    description="A mechanism parameter set for every instance of the mechanism in the model.",
 )
-class MechanismGlobalParam:
+class MechanismParam:
     mechanism: str = strawberry.field(
-        description="The mechanism that owns this GLOBAL parameter (e.g. 'hh')."
+        description="The mechanism that owns the parameter."
     )
     param: str
     value: quantities.GenericQuantity

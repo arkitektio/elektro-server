@@ -160,7 +160,7 @@ async def test_two_organizations_can_hold_the_same_model_config(
 
     `NeuronModel.hash` was `unique=True` *globally* while `create_neuron_model` ran an unscoped
     `update_or_create(hash=...)`, so the same config uploaded by two organizations produced one
-    shared row whose `creator`, `environment` and `name` belonged to whoever wrote last. It also
+    shared row whose `creator` and `name` belonged to whoever wrote last. It also
     made the model unable to own a space once it became a lineage container: a coordinate
     system's organization is required and single-valued, so a shared row had no single answer.
 
@@ -168,27 +168,14 @@ async def test_two_organizations_can_hold_the_same_model_config(
     """
     config = {"cells": [], "vInit": "-67 mV", "temperature": "36 degC"}
 
-    mine_env = await models.ModEnvironment.objects.acreate(
-        name="mine-env", organization=authenticated_context.request.organization
-    )
-    theirs_env = await models.ModEnvironment.objects.acreate(
-        name="theirs-env", organization=other_org_context.request.organization
-    )
-
     mine = await aexecute(
         CREATE_NEURON_MODEL,
-        {"input": {"name": "Mine", "environment": str(mine_env.id), "config": config}},
+        {"input": {"name": "Mine", "config": config}},
         context=authenticated_context,
     )
     theirs = await aexecute(
         CREATE_NEURON_MODEL,
-        {
-            "input": {
-                "name": "Theirs",
-                "environment": str(theirs_env.id),
-                "config": config,
-            }
-        },
+        {"input": {"name": "Theirs", "config": config}},
         context=other_org_context,
     )
     assert not mine.errors, mine.errors

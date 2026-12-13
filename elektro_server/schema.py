@@ -28,10 +28,6 @@ from strawberry_django.pagination import OffsetPaginationInput
 from core import filters as core_filters
 from core import models, mutations, queries, scoping, subscriptions, types
 from core import scalars as core_scalars
-from core.base_models.type.graphql.model import (
-    Exp2Synapse,
-    SynapticConnection,
-)
 from core.base_models.type.graphql.topology import Section
 from core.input_unions import unionElementOf
 from core.inputs.coords import derived_from_union_types, transform_union_types
@@ -176,10 +172,8 @@ class Query:
         description="Count the collaborations `collaborations` lists, and the objects in them",
     )
 
-    mod_environments: list[types.ModEnvironment] = field()
     mechanisms: list[types.Mechanism] = field()
     mechanism: types.Mechanism = field()
-    mod_environment: types.ModEnvironment = field()
 
     @field(permission_classes=[], description="Returns a list of cells in a model")
     def cells(
@@ -656,11 +650,17 @@ class Mutation:
         description="Place one clock on another -- a segment in its session, a session or a run in an experiment's world -- with one offset edge shared by everything timed on it. Refused when the two are already related",
     )
 
-    create_mod_environment = mutation(
+    create_mechanism = mutation(
         scope="elektro_models",
         roles=MODELING_ROLES,
-        resolver=mutations.create_mod_environment,
-        description="Create a mechanism from a mod file",
+        resolver=mutations.create_mechanism,
+        description="Create a mechanism from its definition. Idempotent: the same dynamics return the existing mechanism",
+    )
+    record_mechanism_check = mutation(
+        scope="elektro_models",
+        roles=MODELING_ROLES,
+        resolver=mutations.record_mechanism_check,
+        description="Store the latest conversion or cross-engine check of a mechanism",
     )
 
     create_neuron_model = mutation(
@@ -691,12 +691,6 @@ class Mutation:
         roles=MODELING_ROLES,
         resolver=mutations.delete_workspace_mapping,
         description="Delete an existing workspace mapping",
-    )
-    delete_mod_environment = mutation(
-        scope="elektro_models",
-        roles=MODELING_ROLES,
-        resolver=mutations.delete_mod_environment,
-        description="Delete an existing mod environment",
     )
     delete_mechanism = mutation(
         scope="elektro_models",
@@ -1042,8 +1036,6 @@ schema = Schema(
     # Types reachable only through an interface, or referenced by no field at all, are not
     # discovered by strawberry: left out of this list they vanish from the SDL with no error.
     types=[
-        SynapticConnection,
-        Exp2Synapse,
         *transformation_types,
         *transform_union_types,
         *derived_from_union_types,

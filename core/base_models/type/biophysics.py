@@ -39,8 +39,19 @@ class DistributionModel(BaseModel):
     )
 
 
+class BoundsModel(BaseModel):
+    """The range a trainable parameter is fitted in."""
+
+    lower: pq.GenericQuantity = Field(description="The lower bound.")
+    upper: pq.GenericQuantity = Field(description="The upper bound.")
+    transform: enums.BoundsTransform = Field(
+        default=enums.BoundsTransform.LOG,
+        description="The space the parameter is optimized in.",
+    )
+
+
 class SectionParamMapModel(BaseModel):
-    """A section parameter mapping for a biophysics model. (this will be set on the mechanisms of the compartments of the model)"""
+    """A mechanism parameter set on the sections of a compartment."""
 
     param: str = Field(description="The name of the parameter to set.")
     mechanism: str = Field(description="The governing mechanism")
@@ -50,24 +61,19 @@ class SectionParamMapModel(BaseModel):
     description: str | None = Field(
         default=None, description="Description of the parameter"
     )
-
-
-class MechanismGlobalParamModel(BaseModel):
-    """A GLOBAL mechanism parameter (NEURON GLOBAL variable, e.g. ``q10_hh``).
-
-    Unlike a section parameter (a per-segment RANGE variable), a GLOBAL is shared
-    across every instance of the mechanism in the simulation, so it is set once at
-    the model level rather than per compartment.
-    """
-
-    mechanism: str = Field(
-        description="The mechanism that owns this GLOBAL parameter (e.g. 'hh')."
+    trainable: bool = Field(default=False, description="Whether a fit may change it.")
+    bounds: BoundsModel | None = Field(
+        default=None, description="The range a fit keeps it in."
     )
-    param: str = Field(
-        description="The name of the GLOBAL parameter to set (e.g. 'q10')."
-    )
+
+
+class MechanismParamModel(BaseModel):
+    """A mechanism parameter set for every instance of the mechanism in the model."""
+
+    mechanism: str = Field(description="The mechanism that owns the parameter.")
+    param: str = Field(description="The name of the parameter.")
     value: pq.GenericQuantity = Field(
-        description="The value of the parameter, as a unit-bearing quantity (e.g. '2 dimensionless', '10 mV')."
+        description="The value, as a unit-bearing quantity."
     )
     description: str | None = Field(
         default=None, description="Description of the parameter"

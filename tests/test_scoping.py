@@ -85,8 +85,7 @@ ORGANIZATION_PATHS = {
     "FileLink": "organization",
     "Folder": "organization",
     "Lens": "dataset__organization",
-    "Mechanism": "environment__organization",
-    "ModEnvironment": "organization",
+    "Mechanism": "organization",
     "ModelCollection": "organization",
     "ModelWorkspace": "organization",
     # A local column since the model became a lineage container: a unique constraint can only

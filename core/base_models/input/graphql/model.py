@@ -1,95 +1,39 @@
 import strawberry
 from strawberry.experimental import pydantic
 
-from core.enums import ConnectionKind, SynapseKind
+from core.enums import InputPortKind
 from kanne_server import scalars as quantities
 
-from ..model import (
-    ModelConfigInputModel,
-    NetConnectionInputModel,
-    NetStimulatorInputModel,
-    SynapseInputModel,
-)
-from .biophysics import IonInput, MechanismGlobalParamInput
+from ..model import InputPortInputModel, MechanismRefInputModel, ModelConfigInputModel
+from .biophysics import IonInput, MechanismParamInput
 from .cell import CellInput
 
 
 @pydantic.input(
-    NetStimulatorInputModel,
-    description="Input for a net stimulator in the model. This specifies the parameters of stimulators that drive synaptic connections.",
+    MechanismRefInputModel,
+    description="A mechanism the model pins: its name and definition hash.",
 )
-class NetStimulatorInput:
-    """Net stimulation parameters."""
-
-    id: strawberry.ID = strawberry.field(
-        description="The unique identifier of the stimulator within the model."
+class MechanismRefInput:
+    name: str = strawberry.field(
+        description="The name compartments and params refer to."
     )
-    start: quantities.Duration = strawberry.field(
-        default=100_000_000_000, description="Start time of the first spike."
-    )
-    number: int = strawberry.field(default=1, description="Number of spikes to emit.")
-    interval: quantities.Duration | None = strawberry.field(
-        default=None, description="Interval between spikes."
-    )
+    hash: str = strawberry.field(description="The definition hash of the mechanism.")
 
 
 @pydantic.input(
-    SynapseInputModel,
-    description="Input for an exponential synapse, a synaptic stimulus with an exponential rise and decay. This specifies the parameters of synapses in the model.",
+    InputPortInputModel, description="A place a waveform is played into the model."
 )
-class NetSynapseInput:
-    """Synaptic stimulus parameters."""
-
-    kind: SynapseKind = strawberry.field(
-        description="The kind of synapse model to use."
-    )
+class InputPortInput:
     id: strawberry.ID = strawberry.field(
-        description="The unique identifier of the synapse within the model."
+        description="The unique identifier of the port within the model."
     )
-    e: quantities.ElectricPotential = strawberry.field(
-        description="Reversal potential."
+    kind: InputPortKind = strawberry.field(
+        default=InputPortKind.CURRENT, description="What the port injects."
     )
-    tau2: quantities.Duration = strawberry.field(description="Decay time constant.")
-    tau1: quantities.Duration = strawberry.field(description="Rise time constant.")
-    cell: strawberry.ID = strawberry.field(
-        description="The ID of the cell this synapse is located on."
-    )
-    location: strawberry.ID = strawberry.field(
-        description="The location on the cell where the synapse is located. This can be a section name, a segment number, or a more complex specification depending on the model."
-    )
+    cell: str = strawberry.field(description="The ID of the cell the port is on.")
+    location: str = strawberry.field(description="The section the port is on.")
     position: float = strawberry.field(
-        default=0.5,
-        description="The position along the section where the synapse is located, specified as a value between 0 and 1. This is only relevant if the location is specified as a section name.",
-    )
-
-
-@pydantic.input(
-    NetConnectionInputModel,
-    description="Input for a synaptic connection between two cells in the model. Each connection has a pre-synaptic cell (the net stimulator) and a post-synaptic cell (the synapse).",
-)
-class NetConnectionInput:
-    """Net connection parameters."""
-
-    kind: ConnectionKind = strawberry.field(
-        description="The kind of connection to create."
-    )
-    synapse: strawberry.ID = strawberry.field(
-        description="The ID of the synapse that is the post-synaptic cell in this connection."
-    )
-    net_stimulator: strawberry.ID = strawberry.field(
-        description="The ID of the net stimulator that is the pre-synaptic cell in this connection."
-    )
-    id: strawberry.ID = strawberry.field(
-        description="The unique identifier of the connection within the model."
-    )
-    weight: quantities.ElectricalConductance | None = strawberry.field(
-        default=None, description="The weight (conductance) of the connection."
-    )
-    threshold: quantities.ElectricPotential | None = strawberry.field(
-        default=None, description="The threshold for the connection."
-    )
-    delay: quantities.Duration | None = strawberry.field(
-        default=None, description="The delay for the connection."
+        default=0.5, description="The position along the section, 0 to 1."
     )
 
 
@@ -100,22 +44,20 @@ class ModelConfigInput:
     cells: list[CellInput] = strawberry.field(
         description="The list of cells in the model."
     )
-    net_stimulators: list[NetStimulatorInput] | None = strawberry.field(
-        default_factory=list, description="The list of net stimulators in the model."
+    mechanisms: list[MechanismRefInput] | None = strawberry.field(
+        default_factory=list,
+        description="The mechanism definitions the model pins, by name. Every mechanism a compartment uses is one of them.",
     )
-    net_connections: list[NetConnectionInput] | None = strawberry.field(
-        default_factory=list, description="The list of net connections in the model."
-    )
-    net_synapses: list[NetSynapseInput] | None = strawberry.field(
-        default_factory=list, description="The list of net synapses in the model."
+    inputs: list[InputPortInput] | None = strawberry.field(
+        default_factory=list, description="Where stimuli are played into the model."
     )
     ions: list[IonInput] | None = strawberry.field(
         default_factory=list,
         description="Model-wide default ion settings (reversal potentials / concentrations). A compartment's own ions override these by ion name.",
     )
-    mechanism_globals: list[MechanismGlobalParamInput] | None = strawberry.field(
+    mechanism_params: list[MechanismParamInput] | None = strawberry.field(
         default_factory=list,
-        description="GLOBAL mechanism parameters (NEURON GLOBAL variables, e.g. q10_hh), shared across every instance of the mechanism.",
+        description="Mechanism parameters set for every instance of the mechanism in the model.",
     )
     ra: quantities.Resistivity | None = strawberry.field(
         default=None,

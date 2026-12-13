@@ -291,14 +291,7 @@ class MechanismFilter(IDFilterMixin, SearchFilterMixin):
     id: auto
     name: FilterLookup[str] | None
     description: FilterLookup[str] | None
-
-
-@strawberry_django.filter_type(models.ModEnvironment)
-class ModEnvironmentFilter(IDFilterMixin, SearchFilterMixin):
-    SEARCH_FIELDS = ["name", "description"]
-    id: auto
-    name: FilterLookup[str] | None
-    description: FilterLookup[str] | None
+    hash: FilterLookup[str] | None
 
 
 # ---------------------------------------------------------------------------
@@ -336,12 +329,6 @@ class ExperimentOrder:
 
 @strawberry_django.order_type(models.NeuronModel)
 class NeuronModelOrder:
-    id: auto
-    created_at: auto
-
-
-@strawberry_django.order_type(models.ModEnvironment)
-class ModEnvironmentOrder:
     id: auto
     created_at: auto
 

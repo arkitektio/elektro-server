@@ -112,3 +112,9 @@ def quantity_dimension(raw: str) -> str:
     except (pint.PintError, KeyError, ValueError, TypeError) as e:
         raise ValueError(f"Unknown or unparseable quantity '{raw}': {e}") from e
     return _render_dimensionality(quantity.dimensionality)
+
+
+def magnitude_in(raw: str, unit: str) -> float:
+    """The magnitude of a quantity string in ``unit`` (NEURON spellings allowed)."""
+    quantity = get_registry().Quantity(_normalize_neuron_unit(raw))
+    return float(quantity.to(_normalize_neuron_unit(unit)).magnitude)

@@ -77,7 +77,6 @@ def _make_delete(
 delete_model_collection = _make_delete(models.ModelCollection)
 delete_model_workspace = _make_delete(models.ModelWorkspace)
 delete_workspace_mapping = _make_delete(models.WorkspaceMapping)
-delete_mod_environment = _make_delete(models.ModEnvironment)
 
 
 def delete_neuron_model(info: Info, input: DeleteInput) -> strawberry.ID:

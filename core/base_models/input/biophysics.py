@@ -54,8 +54,23 @@ class DistributionInputModel(BaseConfig):
         return self
 
 
+class BoundsInputModel(BaseConfig):
+    """The range a trainable parameter is fitted in."""
+
+    lower: pq.GenericQuantity = Field(
+        description="The lower bound, a unit-bearing quantity."
+    )
+    upper: pq.GenericQuantity = Field(
+        description="The upper bound, a unit-bearing quantity."
+    )
+    transform: enums.BoundsTransform = Field(
+        default=enums.BoundsTransform.LOG,
+        description="The space the parameter is optimized in. LOG needs lower > 0.",
+    )
+
+
 class SectionParamMapInputModel(BaseConfig):
-    """A section parameter mapping for a biophysics model. (this will be set on the mechanisms of the compartments of the model)"""
+    """A mechanism parameter set on the sections of a compartment."""
 
     param: str = Field(description="The name of the parameter to set.")
     mechanism: str = Field(description="The governing mechanism")
@@ -65,24 +80,34 @@ class SectionParamMapInputModel(BaseConfig):
     description: str | None = Field(
         default=None, description="Description of the parameter"
     )
-
-
-class MechanismGlobalParamInputModel(BaseModel):
-    """A GLOBAL mechanism parameter (NEURON GLOBAL variable, e.g. ``q10_hh``).
-
-    Unlike a section parameter (a per-segment RANGE variable), a GLOBAL is shared
-    across every instance of the mechanism in the simulation, so it is set once at
-    the model level rather than per compartment.
-    """
-
-    mechanism: str = Field(
-        description="The mechanism that owns this GLOBAL parameter (e.g. 'hh')."
+    trainable: bool = Field(
+        default=False, description="Whether a fit may change this parameter."
     )
-    param: str = Field(
-        description="The name of the GLOBAL parameter to set (e.g. 'q10')."
+    bounds: BoundsInputModel | None = Field(
+        default=None,
+        description="The range a fit keeps it in. Required when trainable.",
     )
+
+    @model_validator(mode="after")
+    def check_trainable(self) -> "SectionParamMapInputModel":
+        if self.trainable and self.bounds is None:
+            raise ValueError(
+                f"Trainable parameter {self.mechanism}.{self.param} needs bounds."
+            )
+        if self.trainable and self.distribution.kind != enums.DistributionKind.UNIFORM:
+            raise ValueError(
+                f"Trainable parameter {self.mechanism}.{self.param} must be uniform: a fit moves one value."
+            )
+        return self
+
+
+class MechanismParamInputModel(BaseModel):
+    """A mechanism parameter set for every instance of the mechanism in the model."""
+
+    mechanism: str = Field(description="The mechanism that owns the parameter.")
+    param: str = Field(description="The name of the parameter.")
     value: pq.GenericQuantity = Field(
-        description="The value of the parameter, as a unit-bearing quantity (e.g. '2 dimensionless', '10 mV')."
+        description="The value, as a unit-bearing quantity (e.g. '2 dimensionless', '10 mV')."
     )
     description: str | None = Field(
         default=None, description="Description of the parameter"

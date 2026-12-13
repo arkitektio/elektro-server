@@ -115,14 +115,10 @@ def test_anchor_defers_a_site_spoke_to_its_dataset(
         name="soma.v", creator=ctx.request.user, organization=ctx.request.organization
     )
     anchor = models.CoordinateAnchor.objects.create(dataset=dataset, coordinates={})
-    environment = models.ModEnvironment.objects.create(
-        name="env", organization=ctx.request.organization
-    )
     neuron_model = models.NeuronModel.objects.create(
         name="soma",
         hash="soma",
         creator=ctx.request.user,
-        environment=environment,
         organization=ctx.request.organization,
     )
     site = models.RecordingSite.objects.create(

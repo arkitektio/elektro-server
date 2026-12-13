@@ -54,66 +54,66 @@ class ModelCollection(models.Model):
     )
 
 
-class ModEnvironment(models.Model):
-    """A mod environment is a set of mod files
-    that can be used to simulate a neuron model.
+class Mechanism(models.Model):
+    """A membrane mechanism as data: a definition both engines run (Jaxley, NEURON via NMODL).
 
-    They are stored as zip files in S3 and will be
-    downloaded and extracted when a neuron model
-    is simulated. They will be cached locally for
-    faster access.
-
+    ``definition`` is an ``elektro_mechanisms.MechanismDefinition``, validated on create and
+    keyed by its ``hash`` (sha256 of the canonical form): the same dynamics are one row per
+    organization, whatever their name or descriptions say.
     """
 
-    name = models.CharField(
-        max_length=1000, help_text="The name of the mod environment"
-    )
-    store = models.ForeignKey(
-        BigFileStore,
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        help_text="The .mod file, stored in S3",
-    )
-    description = models.CharField(max_length=1000, null=True, blank=True)
     organization = models.ForeignKey(
         Organization,
         on_delete=models.CASCADE,
-        related_name="mod_environments",
-        help_text="The organization that owns the mod environment",
-    )
-
-    created_at = models.DateTimeField(auto_now_add=True)
-
-
-class Mechanism(models.Model):
-    """A mod environment is a set of mod files
-    that can be used to simulate a neuron model.
-
-    They are stored as zip files in S3 and will be
-    downloaded and extracted when a neuron model
-    is simulated. They will be cached locally for
-    faster access.
-
-    """
-
-    environment = models.ForeignKey(
-        ModEnvironment,
-        on_delete=models.CASCADE,
         related_name="mechanisms",
-        help_text="The mod environment that the mechanism sbelongs to",
+        help_text="The organization that owns the mechanism",
     )
     name = models.CharField(
-        max_length=1000,
-        help_text="The mechanism that can be simulated with the mod environment",
+        max_length=1000, help_text="The mechanism's name, as models refer to it"
     )
     description = models.CharField(max_length=1000, null=True, blank=True)
-    parameters = models.JSONField(
-        help_text="The parameter ports of the mechanism, stored as a json object with the port name as key and the port type as value",
-        default=list,
+    hash = models.CharField(
+        max_length=64,
+        help_text="sha256 of the definition's canonical form",
+        db_index=True,
     )
-
+    definition = models.JSONField(help_text="The MechanismDefinition, as JSON")
+    source_mod = models.TextField(
+        null=True,
+        blank=True,
+        help_text="The .mod text this definition was converted from",
+    )
+    converter = models.CharField(
+        max_length=1000,
+        null=True,
+        blank=True,
+        help_text="How the definition was made from source_mod, e.g. 'hand'",
+    )
+    conversion_check = models.JSONField(
+        null=True,
+        blank=True,
+        help_text="The last check of this definition against source_mod",
+    )
+    validation = models.JSONField(
+        null=True,
+        blank=True,
+        help_text="The last cross-engine check (Jaxley against NEURON)",
+    )
+    creator = models.ForeignKey(
+        get_user_model(),
+        on_delete=models.CASCADE,
+        null=True,
+        help_text="The user that created the mechanism",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "hash"],
+                name="one_mechanism_per_hash_per_organization",
+            ),
+        ]
 
 
 class ModelWorkspace(models.Model):
@@ -176,10 +176,10 @@ class NeuronModel(models.Model):
     that can be used t simulate a neuron
     """
 
-    environment = models.ForeignKey(
-        ModEnvironment,
-        on_delete=models.CASCADE,
-        help_text="The mod environment that the neuron model belongs to",
+    mechanisms = models.ManyToManyField(
+        Mechanism,
+        related_name="neuron_models",
+        help_text="The mechanism definitions this model pins, one per name its config uses",
     )
     # **No `parent` column.** A model derived from another used to say so with a self-FK, which
     # was the only literal parent-column lineage left in the schema and the weaker of the two
@@ -212,9 +212,8 @@ class NeuronModel(models.Model):
         help_text="The users that have pinned the model",
     )
 
-    # A real column, not a walk through `environment`. Three reasons, in order of force: a
-    # unique constraint can only reference local columns, so "one model per hash per org" is
-    # inexpressible through `environment__organization`; a `CoordinateSystem`'s organization is
+    # A real column. Three reasons, in order of force: a unique constraint can only reference
+    # local columns, so "one model per hash per org" needs it; a `CoordinateSystem`'s organization is
     # required and single-valued, so a row shared across orgs could not own a space; and
     # `core.scoping._find_org_path` takes the *first* required FK that reaches an organization
     # and caches the answer process-wide, so a second required FK would make it

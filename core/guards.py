@@ -33,7 +33,7 @@ ANCHOR_PATHS: dict[type, tuple[str, ...]] = {
     models.File: (),
     models.ModelCollection: (),
     models.ModelWorkspace: (),
-    models.ModEnvironment: (),
+    models.Mechanism: (),
     models.NeuronModel: (),
     models.Experiment: (),
     models.ArrayDataset: (),
@@ -50,7 +50,6 @@ ANCHOR_PATHS: dict[type, tuple[str, ...]] = {
     models.FileLink: (),
     # Governed by a parent anchor.
     models.WorkspaceMapping: ("workspace",),
-    models.Mechanism: ("environment",),
     models.ExperimentLayer: ("experiment",),
     models.Axis: ("coordinate_system",),
     # A layout, an axis reference and a column are parts of their dataset.

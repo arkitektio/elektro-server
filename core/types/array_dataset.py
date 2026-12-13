@@ -433,6 +433,9 @@ class RecordingSite(OrgScoped):
 
     id: auto
     kind: enums.RecordingKind
+    variable: str | None = kante.django_field(
+        description="For kind STATE: '<mechanism>.<state or exposure>' of a mechanism the model pins"
+    )
     model: Annotated["NeuronModel", strawberry.lazy("core.types")] = kante.django_field(
         description="The neuron model this site is part of"
     )
@@ -463,6 +466,9 @@ class StimulusSite(OrgScoped):
 
     id: auto
     kind: enums.StimulusKind
+    input_port: str | None = kante.django_field(
+        description="The id of the model's input port the values were played into"
+    )
     model: Annotated["NeuronModel", strawberry.lazy("core.types")] = kante.django_field(
         description="The neuron model this site is part of"
     )
@@ -504,6 +510,10 @@ class SimulationState(OrgScoped):
     dt: kanne_scalars.Duration | None = kante.django_field(
         description="The integration time step (NEURON's dt). Not the sampling period: a run can record more coarsely than it integrates. Null when unstated"
     )
+    engine: enums.SimulationEngine = kante.django_field(
+        description="The engine that integrated the model"
+    )
+    engine_version: str | None = kante.django_field(description="The engine's version")
 
 
 @kante.django_type(

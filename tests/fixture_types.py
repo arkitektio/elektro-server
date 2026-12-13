@@ -17,7 +17,6 @@ from core.models import (
     ArrayDataset,
     CoordinateSystem,
     Folder,
-    ModEnvironment,
     NeuronModel,
 )
 
@@ -120,7 +119,6 @@ class NeuronModelFactory(Protocol):
         self,
         context: HttpContext | None = None,
         name: str = "NeuronModel",
-        environment: ModEnvironment | None = None,
         json_model: Mapping[str, object] | None = None,
     ) -> Awaitable[NeuronModel]: ...
 

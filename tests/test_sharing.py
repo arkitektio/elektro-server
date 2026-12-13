@@ -269,26 +269,33 @@ async def test_a_shared_neuron_model_shows_none_of_the_runs_that_simulate_it(
     make_simulation_chain: SimulationChainFactory,
 ) -> None:
     chain = await make_simulation_chain()
+    mechanism = await models.Mechanism.objects.acreate(
+        name="pas",
+        hash="pas",
+        definition={"name": "pas"},
+        organization=authenticated_context.request.organization,
+    )
+    await chain.neuron_model.mechanisms.aadd(mechanism)
     sibling = await models.NeuronModel.objects.acreate(
         name="Sibling",
         hash="sibling",
-        environment_id=chain.neuron_model.environment_id,
         organization=authenticated_context.request.organization,
     )
+    await sibling.mechanisms.aadd(mechanism)
     ctx = guest({await _collaboration(authenticated_context, chain.neuron_model): []})
 
     shared = await _run(
         ctx,
-        "{ neuronModels { id } modEnvironments { id mechanisms { id } } arrayDatasets { id } coordinateAnchors { id } }",
+        "{ neuronModels { id } mechanisms { id } arrayDatasets { id } coordinateAnchors { id } }",
     )
     assert not shared.errors, shared.errors
     assert shared.data is not None
     assert [m["id"] for m in shared.data["neuronModels"]] == [
         str(chain.neuron_model.pk)
-    ], f"not the sibling {sibling.pk} on the same mod environment"
-    assert [e["id"] for e in shared.data["modEnvironments"]] == [
-        str(chain.neuron_model.environment_id)
-    ], "the environment it is simulated with comes along"
+    ], f"not the sibling {sibling.pk} pinning the same mechanism"
+    assert [m["id"] for m in shared.data["mechanisms"]] == [str(mechanism.pk)], (
+        "the mechanisms it pins come along"
+    )
     assert (
         shared.data["arrayDatasets"] == [] and shared.data["coordinateAnchors"] == []
     ), "a run's sites and state are its dataset's, not the model's"
@@ -453,7 +460,6 @@ async def test_an_anchor_and_a_run_hung_on_a_shared_dataset_later_come_along(
         rerun = models.NeuronModel.objects.create(
             name="Rerun",
             hash="rerun",
-            environment=chain.neuron_model.environment,
             organization=chain.recording.organization,
         )
         anchor = models.CoordinateAnchor.objects.create(

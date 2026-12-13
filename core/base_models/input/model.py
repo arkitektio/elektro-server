@@ -5,79 +5,31 @@ from pydantic import BaseModel, Field, model_validator
 from core import enums
 from kanne_server import quantities as pq
 
-from .biophysics import IonInputModel, MechanismGlobalParamInputModel
+from .biophysics import IonInputModel, MechanismParamInputModel
 from .cell import CellInputModel
 
 
-class SynapseInputModel(BaseModel):
-    """Synaptic stimulus parameters. Quantities persist as {canonical, given, unit}."""
+class MechanismRefInputModel(BaseModel):
+    """A mechanism the model pins: the name its compartments use, and the exact definition."""
 
-    id: str = Field(
-        description="The unique identifier of the synapse within the model."
+    name: str = Field(description="The name compartments and params refer to.")
+    hash: str = Field(description="The definition hash of the mechanism.")
+
+
+class InputPortInputModel(BaseModel):
+    """A place a waveform is played into: a current injection or a voltage clamp."""
+
+    id: str = Field(description="The unique identifier of the port within the model.")
+    kind: enums.InputPortKind = Field(
+        default=enums.InputPortKind.CURRENT, description="What the port injects."
     )
-    kind: enums.SynapseKind = Field(
-        default=enums.SynapseKind.EXP2SYN,
-        description="The kind of synapse model to use.",
-    )
-    e: pq.ElectricPotential = Field(description="Reversal potential.")
-    tau2: pq.Duration = Field(description="Decay time constant.")
-    tau1: pq.Duration = Field(description="Rise time constant.")
-    delay: pq.Duration = Field(
-        default=100_000_000_000, description="Delay before the synapse activates."
-    )  # 100 ms
-    cell: str = Field(description="The ID of the cell this synapse is located on.")
-    location: str = Field(
-        description="The location on the cell where the synapse is located. This can be a section name, a segment number, or a more complex specification depending on the model."
-    )
+    cell: str = Field(description="The ID of the cell the port is on.")
+    location: str = Field(description="The section the port is on.")
     position: float = Field(
         default=0.5,
-        description="The position along the section where the synapse is located, specified as a value between 0 and 1. This is only relevant if the location is specified as a section name.",
-    )
-
-
-class NetConnectionInputModel(BaseModel):
-    """Net connection parameters. Quantities stored as nano-base ints."""
-
-    kind: enums.ConnectionKind = Field(
-        default=enums.ConnectionKind.SYNAPSE,
-        description="The kind of connection to create.",
-    )
-    id: str = Field(
-        description="The unique identifier of the connection within the model."
-    )
-    weight: pq.ElectricalConductance | None = Field(
-        default=None, description="The weight (conductance) of the connection."
-    )
-    threshold: pq.ElectricPotential | None = Field(
-        default=None, description="The threshold for the connection."
-    )
-    delay: pq.Duration | None = Field(
-        default=None, description="The delay for the connection."
-    )
-    net_stimulator: str | None = Field(
-        default=None,
-        description="The ID of the net stimulator that is the pre-synaptic cell in this connection.",
-    )
-    synapse: str | None = Field(
-        default=None,
-        description="The ID of the synapse that is the post-synaptic cell in this connection.",
-    )
-
-
-class NetStimulatorInputModel(BaseModel):
-    """Net stimulation parameters. Quantities stored as nano-base ints."""
-
-    id: str = Field(
-        description="The unique identifier of the stimulator within the model."
-    )
-    start: pq.Duration = Field(
-        default=100_000_000_000, description="Start time of the first spike."
-    )  # 100 ms
-    number: int = Field(
-        default=1, description="Number of spikes to emit."
-    )  # Number of spikes
-    interval: pq.Duration | None = Field(
-        default=None, description="Interval between spikes."
+        ge=0.0,
+        le=1.0,
+        description="The position along the section, 0 to 1.",
     )
 
 
@@ -87,22 +39,20 @@ class ModelConfigInputModel(BaseModel):
     cells: list[CellInputModel] = Field(
         default_factory=list, description="The list of cells in the model."
     )
-    net_stimulators: list[NetStimulatorInputModel] = Field(
-        default_factory=list, description="The list of net stimulators in the model."
+    mechanisms: list[MechanismRefInputModel] = Field(
+        default_factory=list,
+        description="The mechanism definitions the model pins, by name. Every mechanism a compartment uses is one of them.",
     )
-    net_connections: list[NetConnectionInputModel] = Field(
-        default_factory=list, description="The list of net connections in the model."
-    )
-    net_synapses: list[SynapseInputModel] = Field(
-        default_factory=list, description="The list of net synapses in the model."
+    inputs: list[InputPortInputModel] = Field(
+        default_factory=list, description="Where stimuli are played into the model."
     )
     ions: list[IonInputModel] = Field(
         default_factory=list,
         description="Model-wide default ion settings (reversal potentials / concentrations). A compartment's own ions override these by ion name.",
     )
-    mechanism_globals: list[MechanismGlobalParamInputModel] = Field(
+    mechanism_params: list[MechanismParamInputModel] = Field(
         default_factory=list,
-        description="GLOBAL mechanism parameters (NEURON GLOBAL variables, e.g. q10_hh), shared across every instance of the mechanism.",
+        description="Mechanism parameters set for every instance of the mechanism in the model.",
     )
     ra: pq.Resistivity | None = Field(
         default=None,
@@ -135,52 +85,35 @@ class ModelConfigInputModel(BaseModel):
             self._check_topology(cell)
             self._check_biophysics(cell)
 
-        if self.net_synapses:
-            for synapse in self.net_synapses:
-                cell: CellInputModel | None = next(
-                    (cell for cell in self.cells if cell.id == synapse.cell), None
+        pinned = [m.name for m in self.mechanisms]
+        if len(set(pinned)) != len(pinned):
+            raise ValueError("A mechanism name is pinned more than once.")
+        for cell in self.cells:
+            for comp in cell.biophysics.compartments if cell.biophysics else []:
+                for mech in comp.mechanisms:
+                    if mech not in pinned:
+                        raise ValueError(
+                            f"Compartment {comp.id} uses mechanism {mech!r}, which the model does not pin ({sorted(pinned)})."
+                        )
+        for param in self.mechanism_params:
+            if param.mechanism not in pinned:
+                raise ValueError(
+                    f"Mechanism param {param.param!r} names mechanism {param.mechanism!r}, which the model does not pin."
                 )
-                if cell is None:
-                    raise ValueError(
-                        f"Cell {synapse.cell} not found in the model configuration."
-                    )
 
-                location = next(
-                    (
-                        loc
-                        for loc in cell.topology.sections
-                        if loc.id == synapse.location
-                    ),
-                    None,
+        port_ids = [port.id for port in self.inputs]
+        if len(set(port_ids)) != len(port_ids):
+            raise ValueError("Input port ids must be unique.")
+        for port in self.inputs:
+            cell = next((c for c in self.cells if c.id == port.cell), None)
+            if cell is None:
+                raise ValueError(
+                    f"Input port {port.id} is on unknown cell {port.cell}."
                 )
-                if location is None:
-                    raise ValueError(
-                        f"Location {synapse.location} not found in cell {cell.id}."
-                    )
-
-        if self.net_connections:
-            for connection in self.net_connections:
-                synapse: SynapseInputModel | None = next(
-                    (syn for syn in self.net_synapses if syn.id == connection.synapse),
-                    None,
+            if not any(s.id == port.location for s in cell.topology.sections):
+                raise ValueError(
+                    f"Input port {port.id} is on unknown section {port.location} of cell {cell.id}."
                 )
-                if synapse is None:
-                    raise ValueError(
-                        f"Synapse {connection.synapse} not found in the model configuration."
-                    )
-
-                net_stimulator: NetStimulatorInputModel | None = next(
-                    (
-                        stim
-                        for stim in self.net_stimulators
-                        if stim.id == connection.net_stimulator
-                    ),
-                    None,
-                )
-                if net_stimulator is None:
-                    raise ValueError(
-                        f"Net stimulator {connection.net_stimulator} not found in the model configuration."
-                    )
 
         return self
 

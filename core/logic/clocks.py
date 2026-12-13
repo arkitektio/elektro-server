@@ -179,7 +179,8 @@ def _run_facts(grids: Iterable[int]) -> dict[tuple, list[str]]:
     )
     for spoke in spokes:
         facts.setdefault(
-            (spoke.model_id, spoke.model.name, spoke.dt, spoke.duration), []
+            (spoke.model_id, spoke.model.name, spoke.dt, spoke.duration, spoke.engine),
+            [],
         ).append(spoke.anchor.dataset.name)
     return facts
 
@@ -205,12 +206,12 @@ def assert_one_run(
     stated = {**others, **own}
     if len(stated) > 1:
         spelled = "; ".join(
-            f"model '{name}', dt {dt}, duration {duration} ps ({', '.join(datasets)})"
-            for (_, name, dt, duration), datasets in stated.items()
+            f"model '{name}', dt {dt}, duration {duration} ps, {engine} ({', '.join(datasets)})"
+            for (_, name, dt, duration, engine), datasets in stated.items()
         )
         raise ValueError(
             f"The outputs timed onto '{clock.name}' are one run, and would disagree about what was run: {spelled}. "
-            "A run integrated one model at one dt for one duration; time an output of another run onto a clock of its own."
+            "A run integrated one model at one dt for one duration on one engine; time an output of another run onto a clock of its own."
         )
 
 

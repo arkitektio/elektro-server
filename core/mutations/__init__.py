@@ -57,9 +57,6 @@ from .delete import (
     delete_layer as delete_layer,
 )
 from .delete import (
-    delete_mod_environment as delete_mod_environment,
-)
-from .delete import (
     delete_model_collection as delete_model_collection,
 )
 from .delete import (
@@ -70,12 +67,6 @@ from .delete import (
 )
 from .delete import (
     delete_workspace_mapping as delete_workspace_mapping,
-)
-from .environment import (
-    create_mod_environment as create_mod_environment,
-)
-from .environment import (
-    delete_mechanism as delete_mechanism,
 )
 from .experiment import (
     create_experiment as create_experiment,
@@ -201,6 +192,15 @@ from .folder import (
 )
 from .lens import create_lens as create_lens
 from .lens import delete_lens as delete_lens
+from .mechanism import (
+    create_mechanism as create_mechanism,
+)
+from .mechanism import (
+    delete_mechanism as delete_mechanism,
+)
+from .mechanism import (
+    record_mechanism_check as record_mechanism_check,
+)
 from .model_collection import (
     CreateModelCollectionInput as CreateModelCollectionInput,
 )

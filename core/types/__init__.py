@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING, Annotated, cast
 import kante
 import strawberry
 import strawberry_django
-from arkitekt_datalayer import types as dt
 from authentikate.strawberry.types import User
 from kante.types import Info
 from koherent.strawberry.types import ProvenanceEntry
@@ -18,7 +17,6 @@ from core.analysis.dominance import DEFAULT_WEIGHTS
 from core.base_models.type.graphql.cell import Cell as Cell
 from core.base_models.type.graphql.model import ModelConfig
 from core.base_models.type.model import ModelConfigModel
-from core.parameters import Parameter, ParameterModel
 from core.types._shared import (  # noqa: E402,F401  (re-exported: mutations and tests import them from here)
     DESCRIPTORS_DESCRIPTION,
     OrgScoped,
@@ -31,36 +29,116 @@ if TYPE_CHECKING:
     from core.types.coords import Resident
 
 
-@kante.django_type(
-    models.ModEnvironment,
-    filters=filters.ModEnvironmentFilter,
-    pagination=True,
-    ordering=filters.ModEnvironmentOrder,
-)
-class ModEnvironment(OrgScoped):
-    id: auto
-    name: auto
+@strawberry.type(description="A parameter a mechanism declares")
+class MechanismParameter:
+    name: str
+    dimension: str = strawberry.field(
+        description="The parameter's dimension, e.g. conductance_density"
+    )
+    unit: str = strawberry.field(description="The unit its values are in, e.g. S/cm2")
+    default: float = strawberry.field(description="The default, in `unit`")
     description: str | None
-    store: dt.BigFileStore
-    mechanisms: list["Mechanism"] = strawberry_django.field()
 
 
-@strawberry_django.type(
+@strawberry.type(description="An ion a mechanism reads or writes")
+class MechanismIon:
+    species: str
+    valence: int
+    reads: list[str] = strawberry.field(description="What it reads: erev, ci, co")
+    writes_current: bool
+    concentration_state: str | None = strawberry.field(
+        description="The state that is the ion's inner concentration, for an accumulator"
+    )
+
+
+def _definition(mechanism: object) -> dict:
+    """The stored definition of a Mechanism row (typed JSON on the GraphQL type)."""
+    return cast(dict, cast(models.Mechanism, mechanism).definition)
+
+
+@kante.django_type(
     models.Mechanism,
     filters=filters.MechanismFilter,
     pagination=True,
     ordering=filters.MechanismOrder,
+    description="A membrane mechanism as data: one definition, run by Jaxley and by NEURON through generated NMODL",
 )
 class Mechanism(OrgScoped):
     id: auto
     name: auto
     description: str | None
+    hash: str = strawberry_django.field(
+        description="sha256 of the definition's canonical form"
+    )
+    definition: JSON = strawberry_django.field(
+        description="The MechanismDefinition, as JSON"
+    )
+    source_mod: str | None = strawberry_django.field(
+        description="The .mod text the definition was converted from"
+    )
+    converter: str | None
+    conversion_check: JSON | None = strawberry_django.field(
+        description="The last check against source_mod"
+    )
+    validation: JSON | None = strawberry_django.field(
+        description="The last cross-engine check"
+    )
+    creator: User | None
+    created_at: datetime.datetime
+    neuron_models: list[Annotated["NeuronModel", strawberry.lazy("core.types")]] = (
+        strawberry_django.field(description="The models that pin this mechanism")
+    )
+
+    @kante.django_field(only=["definition"], description="The parameters it declares")
+    def parameters(self, info: Info) -> list[MechanismParameter]:
+        from elektro_mechanisms import UNITS, Dimension
+
+        return [
+            MechanismParameter(
+                name=p["name"],
+                dimension=p["dimension"],
+                unit=UNITS[Dimension(p["dimension"])],
+                default=p["default"],
+                description=p.get("description"),
+            )
+            for p in _definition(self).get("parameters", [])
+        ]
+
+    @kante.django_field(only=["definition"], description="Its state variables")
+    def states(self, info: Info) -> list[str]:
+        defn = _definition(self)
+        return [s["name"] for s in defn.get("states", [])] + [
+            s for k in defn.get("kinetic_schemes", []) for s in k["states"]
+        ]
 
     @kante.django_field(
-        only=["parameters"], description="The parameter ports of the mechanism"
+        only=["definition"], description="The variables it exposes for recording"
     )
-    def parameters(self, info: Info) -> list[Parameter]:
-        return [ParameterModel(**param) for param in self.parameters]
+    def exposures(self, info: Info) -> list[str]:
+        return list(_definition(self).get("exposures", []))
+
+    @kante.django_field(only=["definition"], description="The ions it reads or writes")
+    def ions(self, info: Info) -> list[MechanismIon]:
+        return [
+            MechanismIon(
+                species=i["species"],
+                valence=i["valence"],
+                reads=list(i.get("reads", [])),
+                writes_current=i.get("writes_current", False),
+                concentration_state=i.get("concentration_state"),
+            )
+            for i in _definition(self).get("ions", [])
+        ]
+
+    @kante.django_field(
+        only=["definition"],
+        description="The NMODL NEURON runs, generated from the definition",
+    )
+    def nmodl(self, info: Info) -> str:
+        from elektro_mechanisms import MechanismDefinition
+        from elektro_mechanisms.emit.nmodl import to_nmodl
+
+        return to_nmodl(MechanismDefinition.model_validate(self.definition)).text
 
 
 @strawberry_django.type(
@@ -375,7 +453,9 @@ class NeuronModel(OrgScoped):
     created_at: datetime.datetime = strawberry_django.field(
         description="When the model was made"
     )
-    environment: ModEnvironment
+    mechanisms: list[Mechanism] = strawberry_django.field(
+        description="The mechanism definitions the model pins"
+    )
     coordinate_system: (
         Annotated["CoordinateSystem", strawberry.lazy("core.types.coords")] | None
     ) = strawberry_django.field(

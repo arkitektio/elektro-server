@@ -576,6 +576,12 @@ class RecordingSite(SiteBase):
         default=enums.RecordingKindChoices.VOLTAGE.value,
         help_text="What was recorded: a voltage, a current, or one named ionic current",
     )
+    variable = models.CharField(
+        max_length=1000,
+        null=True,
+        blank=True,
+        help_text="For kind STATE: '<mechanism>.<state or exposure>' of a mechanism the model pins",
+    )
 
 
 class StimulusSite(SiteBase):
@@ -596,6 +602,12 @@ class StimulusSite(SiteBase):
         choices_enum=enums.StimulusKindChoices,
         default=enums.StimulusKindChoices.CURRENT.value,
         help_text="What was clamped: current or voltage",
+    )
+    input_port = models.CharField(
+        max_length=1000,
+        null=True,
+        blank=True,
+        help_text="The id of the model's input port these values were played into",
     )
 
 
@@ -639,6 +651,14 @@ class SimulationState(models.Model):
         null=True,
         blank=True,
         help_text="The integration time step (NEURON's dt), stored in picoseconds. Not the sampling period",
+    )
+    engine = TextChoicesField(  # pyright: ignore[reportCallIssue]
+        choices_enum=enums.SimulationEngineChoices,  # pyright: ignore[reportCallIssue]
+        default=enums.SimulationEngineChoices.NEURON.value,  # pyright: ignore[reportArgumentType]
+        help_text="The engine that integrated the model",
+    )
+    engine_version = models.CharField(
+        max_length=200, null=True, blank=True, help_text="The engine's version"
     )
 
 

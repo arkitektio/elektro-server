@@ -4,7 +4,7 @@ import strawberry
 from strawberry.experimental import pydantic
 
 from core import scalars
-from core.enums import BoundsTransform, DistributionKind, IonStyle
+from core.enums import BoundsTransform, DistributionKind, IonField, IonStyle
 from kanne_server import scalars as quantities
 
 from ..biophysics import (
@@ -13,6 +13,7 @@ from ..biophysics import (
     CompartmentModel,
     DistributionModel,
     IonModel,
+    IonTrainableModel,
     MechanismParamModel,
     SectionParamMapModel,
 )
@@ -82,6 +83,14 @@ class MechanismParam:
     description: str | None = strawberry.field(
         default=None, description="Description of the parameter"
     )
+    trainable: bool = strawberry.field(description="Whether a fit may change it.")
+    bounds: Bounds | None = strawberry.field(description="The range a fit keeps it in.")
+
+
+@pydantic.type(IonTrainableModel, description="An ion value a fit may change.")
+class IonTrainable:
+    field: IonField = strawberry.field(description="Which value is trainable.")
+    bounds: Bounds = strawberry.field(description="The range a fit keeps it in.")
 
 
 @pydantic.type(
@@ -107,6 +116,9 @@ class Ion:
     external_concentration: quantities.Concentration | None = strawberry.field(
         default=None,
         description="The extracellular concentration for this ion (NEURON <ion>o, e.g. nao).",
+    )
+    trainables: list[IonTrainable] = strawberry.field(
+        default_factory=list, description="The values a fit may change."
     )
 
 

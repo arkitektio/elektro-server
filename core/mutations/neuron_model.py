@@ -1,3 +1,4 @@
+import copy
 import hashlib
 import json
 
@@ -17,9 +18,34 @@ from core.logic import graph as graph_logic
 from core.scoping import for_org
 
 
+def _without_untrained(config: dict) -> dict:
+    """The config without trainable fields newer than 10.0 at their defaults, so earlier hashes hold."""
+    config = copy.deepcopy(config)
+
+    def drop(d: dict, *keys: str) -> None:
+        for key in keys:
+            if d.get(key) in ([], False, None):
+                d.pop(key, None)
+
+    drop(config, "trainables")
+    for ion in config.get("ions", []):
+        drop(ion, "trainables")
+    for mp in config.get("mechanism_params", []):
+        drop(mp, "trainable", "bounds")
+    for cell in config.get("cells", []):
+        for section in cell["topology"]["sections"]:
+            drop(section, "trainables")
+        for comp in cell["biophysics"]["compartments"]:
+            for ion in comp.get("ions", []):
+                drop(ion, "trainables")
+    return config
+
+
 def get_model_hash(config: dict) -> str:
     """sha256 of the config's JSON, keys sorted. Pinned mechanism hashes make it cover dynamics."""
-    serialized = json.dumps(config, sort_keys=True, separators=(",", ":"))
+    serialized = json.dumps(
+        _without_untrained(config), sort_keys=True, separators=(",", ":")
+    )
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
 
@@ -154,29 +180,20 @@ def _check_params(
                     where,
                 )
                 if sp.bounds is not None:
-                    b = sp.bounds
-                    check(sp.mechanism, sp.param, [b.lower, b.upper], where)
-                    lower, upper = (
-                        units.magnitude_in(b.lower, unit),
-                        units.magnitude_in(b.upper, unit),
+                    starts = [dist.value, dist.proximal_value, dist.distal_value]
+                    sp.bounds.check(
+                        f"{sp.mechanism}.{sp.param} in {where}",
+                        unit,
+                        [units.magnitude_in(s, unit) for s in starts if s is not None],
                     )
-                    if not lower < upper:
-                        raise ValueError(
-                            f"Bounds of {sp.mechanism}.{sp.param} in {where}: lower must be < upper."
-                        )
-                    if b.transform == enums.BoundsTransform.LOG and lower <= 0:
-                        raise ValueError(
-                            f"LOG bounds of {sp.mechanism}.{sp.param} in {where} need lower > 0."
-                        )
-                    if (
-                        dist.value is not None
-                        and not lower <= units.magnitude_in(dist.value, unit) <= upper
-                    ):
-                        raise ValueError(
-                            f"{sp.mechanism}.{sp.param} in {where} starts outside its bounds."
-                        )
     for mp in config.mechanism_params:
-        check(mp.mechanism, mp.param, [mp.value], "mechanism_params")
+        unit = check(mp.mechanism, mp.param, [mp.value], "mechanism_params")
+        if mp.bounds is not None:
+            mp.bounds.check(
+                f"{mp.mechanism}.{mp.param} in mechanism_params",
+                unit,
+                [units.magnitude_in(mp.value, unit)],
+            )
 
 
 def create_neuron_model(

@@ -4,9 +4,17 @@ import strawberry
 from kante.types import Info
 from strawberry.experimental import pydantic
 
+from core.enums import SectionField
 from kanne_server import scalars as quantities
 
-from ..topology import ConnectionModel, CoordModel, SectionModel, TopologyModel
+from ..topology import (
+    ConnectionModel,
+    CoordModel,
+    SectionModel,
+    SectionTrainableModel,
+    TopologyModel,
+)
+from .biophysics import Bounds
 
 if TYPE_CHECKING:
     # Only for the lazy annotations below: these modules import this one back.
@@ -55,6 +63,15 @@ class Connection:
 
 
 @pydantic.type(
+    SectionTrainableModel,
+    description="A section value a fit may change. A trained length or diameter keeps the segment count as built.",
+)
+class SectionTrainable:
+    field: SectionField = strawberry.field(description="Which value is trainable.")
+    bounds: Bounds = strawberry.field(description="The range a fit keeps it in.")
+
+
+@pydantic.type(
     SectionModel,
     description="Represents a section of a cell's morphology, the basic structural unit of the topology.",
 )
@@ -97,6 +114,9 @@ class Section:
     parent: Connection | None = strawberry.field(
         default=None,
         description="The connection to this section's parent section. None for the root section of the cell.",
+    )
+    trainables: list[SectionTrainable] = strawberry.field(
+        default_factory=list, description="The values a fit may change."
     )
 
     @strawberry.field(

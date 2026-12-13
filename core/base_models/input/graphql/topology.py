@@ -1,14 +1,17 @@
 import strawberry
 from strawberry.experimental import pydantic
 
+from core.enums import SectionField
 from kanne_server import scalars as quantities
 
 from ..topology import (
     ConnectionInputModel,
     CoordInputModel,
     SectionInputModel,
+    SectionTrainableInputModel,
     TopologyInputModel,
 )
+from .biophysics import BoundsInput
 
 
 @pydantic.input(
@@ -47,6 +50,15 @@ class ConnectionInput:
         default=0.0,
         description="Which end of this section attaches to the parent: 0 (default) or 1.",
     )
+
+
+@pydantic.input(
+    SectionTrainableInputModel,
+    description="A section value a fit may change. A trained length or diameter keeps the segment count as built.",
+)
+class SectionTrainableInput:
+    field: SectionField = strawberry.field(description="Which value is trainable.")
+    bounds: BoundsInput = strawberry.field(description="The range a fit keeps it in.")
 
 
 @pydantic.input(
@@ -92,6 +104,10 @@ class SectionInput:
     parent: ConnectionInput | None = strawberry.field(
         default=None,
         description="The connection to this section's parent section. None for the root section of the cell.",
+    )
+    trainables: list[SectionTrainableInput] = strawberry.field(
+        default_factory=list,
+        description="The values a fit may change: length or diameter of a stylized section (not coords), or its own ra or cm.",
     )
 
 

@@ -57,6 +57,26 @@ class DistributionInputModel(BaseConfig):
 class BoundsInputModel(BaseConfig):
     """The range a trainable parameter is fitted in."""
 
+    def check(
+        self, where: str, unit: str, starts: list[float], log: bool = True
+    ) -> None:
+        """Refuse bounds not in ``unit``'s dimension, empty, LOG through 0, or around no start."""
+        from core import units
+
+        dim = units.dimensionality_of(unit)
+        if any(units.quantity_dimension(q) != dim for q in (self.lower, self.upper)):
+            raise ValueError(f"Bounds of {where} must be in {unit}.")
+        lower = units.magnitude_in(self.lower, unit)
+        upper = units.magnitude_in(self.upper, unit)
+        if not lower < upper:
+            raise ValueError(f"Bounds of {where}: lower must be < upper.")
+        if self.transform == enums.BoundsTransform.LOG and not log:
+            raise ValueError(f"{where} cannot have LOG bounds.")
+        if self.transform == enums.BoundsTransform.LOG and lower <= 0:
+            raise ValueError(f"LOG bounds of {where} need lower > 0.")
+        if any(not lower <= s <= upper for s in starts):
+            raise ValueError(f"{where} starts outside its bounds.")
+
     lower: pq.GenericQuantity = Field(
         description="The lower bound, a unit-bearing quantity."
     )
@@ -81,7 +101,8 @@ class SectionParamMapInputModel(BaseConfig):
         default=None, description="Description of the parameter"
     )
     trainable: bool = Field(
-        default=False, description="Whether a fit may change this parameter."
+        default=False,
+        description="Whether a fit may change this parameter (a linear one: both ends, within the same bounds).",
     )
     bounds: BoundsInputModel | None = Field(
         default=None,
@@ -94,9 +115,12 @@ class SectionParamMapInputModel(BaseConfig):
             raise ValueError(
                 f"Trainable parameter {self.mechanism}.{self.param} needs bounds."
             )
-        if self.trainable and self.distribution.kind != enums.DistributionKind.UNIFORM:
+        if (
+            self.trainable
+            and self.distribution.kind == enums.DistributionKind.EXPRESSION
+        ):
             raise ValueError(
-                f"Trainable parameter {self.mechanism}.{self.param} must be uniform: a fit moves one value."
+                f"Trainable parameter {self.mechanism}.{self.param} must be uniform or linear: an expression has no values to fit."
             )
         return self
 
@@ -112,6 +136,29 @@ class MechanismParamInputModel(BaseModel):
     description: str | None = Field(
         default=None, description="Description of the parameter"
     )
+    trainable: bool = Field(
+        default=False,
+        description="Whether a fit may change it (where no compartment sets it itself).",
+    )
+    bounds: BoundsInputModel | None = Field(
+        default=None,
+        description="The range a fit keeps it in. Required when trainable.",
+    )
+
+    @model_validator(mode="after")
+    def check_trainable(self) -> "MechanismParamInputModel":
+        if self.trainable and self.bounds is None:
+            raise ValueError(
+                f"Trainable parameter {self.mechanism}.{self.param} needs bounds."
+            )
+        return self
+
+
+class IonTrainableInputModel(BaseConfig):
+    """An ion value a fit may change."""
+
+    field: enums.IonField = Field(description="Which value is trainable.")
+    bounds: BoundsInputModel = Field(description="The range a fit keeps it in.")
 
 
 class IonInputModel(BaseConfig):
@@ -142,6 +189,49 @@ class IonInputModel(BaseConfig):
         default=None,
         description="The extracellular concentration for this ion (NEURON <ion>o, e.g. nao).",
     )
+    trainables: list[IonTrainableInputModel] = Field(
+        default_factory=list,
+        description="The values a fit may change: set ones only; a reversal under FIXED_REVERSAL, an internal concentration not under ACCUMULATED.",
+    )
+
+    @model_validator(mode="after")
+    def check_trainables(self) -> "IonInputModel":
+        from core import units
+        from kanne_server import scalars
+
+        fields = [t.field for t in self.trainables]
+        if len(set(fields)) != len(fields):
+            raise ValueError(f"Ion {self.ion} makes a value trainable twice.")
+        for t in self.trainables:
+            where = f"{enums.IonField(t.field).value.lower()} of ion {self.ion}"
+            if t.field == enums.IonField.REVERSAL_POTENTIAL:
+                value, scalar, unit = (
+                    self.reversal_potential,
+                    scalars.ElectricPotential,
+                    "mV",
+                )
+                if self.style != enums.IonStyle.FIXED_REVERSAL:
+                    raise ValueError(f"Trainable {where} needs style FIXED_REVERSAL.")
+            elif t.field == enums.IonField.INTERNAL_CONCENTRATION:
+                value, scalar, unit = (
+                    self.internal_concentration,
+                    scalars.Concentration,
+                    "mM",
+                )
+                if self.style == enums.IonStyle.ACCUMULATED:
+                    raise ValueError(
+                        f"Trainable {where}: under ACCUMULATED it is a state, not a value."
+                    )
+            else:
+                value, scalar, unit = (
+                    self.external_concentration,
+                    scalars.Concentration,
+                    "mM",
+                )
+            if value is None:
+                raise ValueError(f"Trainable {where} needs a value.")
+            t.bounds.check(where, unit, [units.canonical_in(value, scalar, unit)])
+        return self
 
 
 class CompartmentInputModel(BaseConfig):

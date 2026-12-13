@@ -1,6 +1,9 @@
 from pydantic import BaseModel, Field, PrivateAttr
 
+from core import enums
 from kanne_server import quantities as pq
+
+from .biophysics import BoundsModel
 
 
 class CoordModel(BaseModel):
@@ -32,6 +35,13 @@ class ConnectionModel(BaseModel):
         default=0.0,
         description="Which end of this section attaches to the parent: 0 (default) or 1.",
     )
+
+
+class SectionTrainableModel(BaseModel):
+    """A section value a fit may change. A trained length or diameter keeps the segment count as built."""
+
+    field: enums.SectionField = Field(description="Which value is trainable.")
+    bounds: BoundsModel = Field(description="The range a fit keeps it in.")
 
 
 class SectionModel(BaseModel):
@@ -73,6 +83,9 @@ class SectionModel(BaseModel):
     parent: ConnectionModel | None = Field(
         default=None,
         description="The connection to this section's parent section. None for the root section of the cell.",
+    )
+    trainables: list[SectionTrainableModel] = Field(
+        default_factory=list, description="The values a fit may change."
     )
     # Where this section was read from, stamped by `core.logic.sites.config_of` (see CellModel).
     _neuron_model_id: int | None = PrivateAttr(default=None)

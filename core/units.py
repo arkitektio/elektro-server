@@ -118,3 +118,9 @@ def magnitude_in(raw: str, unit: str) -> float:
     """The magnitude of a quantity string in ``unit`` (NEURON spellings allowed)."""
     quantity = get_registry().Quantity(_normalize_neuron_unit(raw))
     return float(quantity.to(_normalize_neuron_unit(unit)).magnitude)
+
+
+def canonical_in(value: int, scalar: type, unit: str) -> float:
+    """A canonical stored quantity (kanne scalar ``scalar``) as a magnitude in ``unit``."""
+    quantity = get_registry().Quantity(value / scalar.scale, scalar.reference_unit)
+    return float(quantity.to(_normalize_neuron_unit(unit)).magnitude)

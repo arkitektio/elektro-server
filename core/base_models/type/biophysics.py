@@ -78,6 +78,17 @@ class MechanismParamModel(BaseModel):
     description: str | None = Field(
         default=None, description="Description of the parameter"
     )
+    trainable: bool = Field(default=False, description="Whether a fit may change it.")
+    bounds: BoundsModel | None = Field(
+        default=None, description="The range a fit keeps it in."
+    )
+
+
+class IonTrainableModel(BaseModel):
+    """An ion value a fit may change."""
+
+    field: enums.IonField = Field(description="Which value is trainable.")
+    bounds: BoundsModel = Field(description="The range a fit keeps it in.")
 
 
 class IonModel(BaseModel):
@@ -107,6 +118,9 @@ class IonModel(BaseModel):
     external_concentration: pq.Concentration | None = Field(
         default=None,
         description="The extracellular concentration for this ion (NEURON <ion>o, e.g. nao).",
+    )
+    trainables: list[IonTrainableModel] = Field(
+        default_factory=list, description="The values a fit may change."
     )
 
 

@@ -396,6 +396,29 @@ class BoundsTransform(str, Enum):
     LOG = "LOG"
 
 
+@strawberry.enum(description="A section value a fit may change")
+class SectionField(str, Enum):
+    LENGTH = "LENGTH"
+    DIAM = "DIAM"
+    RA = "RA"
+    CM = "CM"
+
+
+@strawberry.enum(description="A model-wide value a fit may change")
+class ModelField(str, Enum):
+    RA = "RA"
+    CM = "CM"
+    TEMPERATURE = "TEMPERATURE"
+    V_INIT = "V_INIT"
+
+
+@strawberry.enum(description="An ion value a fit may change")
+class IonField(str, Enum):
+    REVERSAL_POTENTIAL = "REVERSAL_POTENTIAL"
+    INTERNAL_CONCENTRATION = "INTERNAL_CONCENTRATION"
+    EXTERNAL_CONCENTRATION = "EXTERNAL_CONCENTRATION"
+
+
 @strawberry.enum
 class DistributionKind(str, Enum):
     """How a section parameter is distributed along a section (NEURON range variable)."""

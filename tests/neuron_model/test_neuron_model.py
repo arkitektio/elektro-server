@@ -3,6 +3,7 @@
 from collections.abc import Mapping, Sequence
 
 import pytest
+import pytest_asyncio
 from elektro_mechanisms import definition_hash
 from elektro_mechanisms.library import PAS
 from kante.context import HttpContext
@@ -54,7 +55,7 @@ def _uniform(value: str) -> dict[str, object]:
     return {"kind": "UNIFORM", "value": value}
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def pas(authenticated_context: HttpContext) -> Mechanism:
     return await Mechanism.objects.acreate(
         name="pas",

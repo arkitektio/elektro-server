@@ -258,6 +258,58 @@ class NeuronModel(models.Model):
         ]
 
 
+class FitSpec(models.Model):
+    """Which values of a neuron model a fit may change, and the bounds it keeps each in.
+
+    The model stays one set of values; a fitted model is a new model derived from its parent,
+    the target and the spec. ``free`` is a list of ``FreeValueInputModel``, in the order of the
+    fit's value vector, keyed with the model's hash by ``hash``.
+    """
+
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="fit_specs",
+        help_text="The organization that owns the fit spec",
+    )
+    neuron_model = models.ForeignKey(
+        NeuronModel,
+        on_delete=models.CASCADE,
+        related_name="fit_specs",
+        help_text="The model whose values it frees",
+    )
+    name = models.CharField(max_length=1000, help_text="The fit spec's name")
+    description = models.CharField(max_length=1000, null=True, blank=True)
+    hash = models.CharField(
+        max_length=64,
+        help_text="sha256 of the model's hash and the free values",
+        db_index=True,
+    )
+    free = models.JSONField(help_text="The free values and their bounds, in order")
+    creator = models.ForeignKey(
+        get_user_model(),
+        on_delete=models.CASCADE,
+        null=True,
+        help_text="The user that created the fit spec",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    # Its own space, as a model's: so a fitted model's lineage can name the spec it was fitted with.
+    coordinate_system = models.ForeignKey(
+        "core.CoordinateSystem",
+        on_delete=models.PROTECT,
+        related_name="fit_specs",
+        help_text="The coordinate system this fit spec owns. Its edges are lineage only",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "hash"],
+                name="one_fit_spec_per_hash_per_organization",
+            ),
+        ]
+
+
 class Experiment(models.Model):
     """A composition of recordings and stimuli laid out on one timeline. mikro's Scene, over time.
 

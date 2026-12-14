@@ -419,6 +419,31 @@ class IonField(str, Enum):
     EXTERNAL_CONCENTRATION = "EXTERNAL_CONCENTRATION"
 
 
+@strawberry.enum(description="Which kind of config value a fit spec frees")
+class FitTargetKind(str, Enum):
+    SECTION_PARAM = "SECTION_PARAM"
+    MECHANISM_PARAM = "MECHANISM_PARAM"
+    SECTION = "SECTION"
+    MODEL = "MODEL"
+    ION = "ION"
+
+
+_describe(
+    FitTargetKind,
+    SECTION_PARAM="A compartment's mechanism parameter (cell, compartment, mechanism, param; a linear one names its end)",
+    MECHANISM_PARAM="A model-wide mechanism parameter (mechanism, param)",
+    SECTION="A section's length, diameter, ra or cm (cell, section, sectionField)",
+    MODEL="The model's ra, cm, temperature or v_init (modelField)",
+    ION="An ion value, model-wide or a compartment's (ion, ionField; cell and compartment for a compartment's)",
+)
+
+
+@strawberry.enum(description="Which end of a linear distribution a fit frees")
+class LinearEnd(str, Enum):
+    PROXIMAL = "PROXIMAL"
+    DISTAL = "DISTAL"
+
+
 @strawberry.enum
 class DistributionKind(str, Enum):
     """How a section parameter is distributed along a section (NEURON range variable)."""
@@ -593,6 +618,7 @@ class DerivationSourceKind(str, Enum):
     ANNOTATION_COLLECTION = "ANNOTATION_COLLECTION"
     COORDINATE_SYSTEM = "COORDINATE_SYSTEM"
     NEURON_MODEL = "NEURON_MODEL"
+    FIT_SPEC = "FIT_SPEC"
 
 
 _describe(
@@ -603,6 +629,7 @@ _describe(
     ANNOTATION_COLLECTION="An annotation collection, through the space its shapes are drawn in.",
     COORDINATE_SYSTEM="A coordinate system directly, when the source is a space rather than a dataset -- a clock, or a world.",
     NEURON_MODEL="A neuron model, through the space it owns: the direction a retuned model is derived from the one it was edited out of, and the direction a simulated trace is derived from the model that was integrated to compute it. A model's space carries one INDEX axis and nothing placeable, so this edge is always UNMAPPABLE -- it records where the data came from and claims no geometry. It names the *whole* model; which cell and section were recorded stays on the dataset's recording or stimulus site.",
+    FIT_SPEC="A fit spec, through the space it owns: the direction a fitted model is derived from the values it freed and their bounds. Always UNMAPPABLE, as a model's edge is.",
 )
 
 

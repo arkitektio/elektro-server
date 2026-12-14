@@ -85,6 +85,7 @@ ORGANIZATION_PATHS = {
     "FileLink": "organization",
     "Folder": "organization",
     "Lens": "dataset__organization",
+    "FitSpec": "organization",
     "Mechanism": "organization",
     "ModelCollection": "organization",
     "ModelWorkspace": "organization",

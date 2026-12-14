@@ -339,6 +339,24 @@ class MechanismOrder:
     created_at: auto
 
 
+@strawberry_django.filter_type(models.FitSpec)
+class FitSpecFilter(IDFilterMixin, SearchFilterMixin):
+    SEARCH_FIELDS = ["name", "description"]
+    id: auto
+    name: FilterLookup[str] | None
+    hash: FilterLookup[str] | None
+
+    @kante.filter_field(description="Only the specs of this neuron model")
+    def neuron_model(self, info: Info, value: strawberry.ID | None, prefix: str) -> Q:
+        return Q() if value is None else Q(**{f"{prefix}neuron_model_id": value})
+
+
+@strawberry_django.order_type(models.FitSpec)
+class FitSpecOrder:
+    id: auto
+    created_at: auto
+
+
 # --- The coordinate graph (vendored from mikro's core/filters.py) -----------------------------
 #
 # These are `filter_field` resolvers where the filters above are `filter_<name>` methods.

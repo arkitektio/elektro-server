@@ -135,6 +135,14 @@ CONTAINERS: tuple[Container, ...] = (
         key="neuronmodel",
         is_collection=True,
     ),
+    # Owns a space for the same reason a model does: a fitted model names it in its lineage.
+    Container(
+        model=models.FitSpec,
+        related_name="fit_specs",
+        root_field="pk",
+        key="fitspec",
+        is_collection=True,
+    ),
 )
 
 #: The reverse accessors from ``CoordinateSystem`` to the *compositions* over it: the rows
@@ -1598,6 +1606,7 @@ def write_relation_edge(
     field: "models.CoordinateSystem | None" = None,
     reason: str | None = None,
     value_relation: "enums.ValueRelation | str | None" = None,
+    fit: dict | None = None,
     ctx: CreationContext,
 ) -> "models.Transformation":
     """The one place a client-authored "this came from that" edge is written.
@@ -1631,6 +1640,7 @@ def write_relation_edge(
         reason=reason,
         validity=None,  # defaults to MANUAL inside: an authored claim, never VALIDATED
         value_relation=value_relation,
+        fit=fit,
         ctx=ctx,
     )
 
@@ -1880,6 +1890,7 @@ def build_registration_edge(
     validity: "enums.PlacementValidity | str | None" = None,
     value_relation: "enums.ValueRelation | str | None" = None,
     selector: dict | None = None,
+    fit: dict | None = None,
     ctx: CreationContext,
 ) -> "models.Transformation":
     """Validate and write one edge of the coordinate graph, input -> output.
@@ -1985,6 +1996,7 @@ def build_registration_edge(
         validity=validity or enums.PlacementValidityChoices.MANUAL.value,
         value_relation=value_relation,
         selector=selector,
+        fit=fit,
         creator=ctx.user,
         organization=ctx.organization,
     )

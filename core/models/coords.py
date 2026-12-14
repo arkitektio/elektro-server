@@ -390,6 +390,11 @@ class Transformation(models.Model):
             "the server assumed says UNKNOWN"
         ),
     )
+    fit = models.JSONField(
+        null=True,
+        blank=True,
+        help_text="On a fitted model's edge to its fit spec: optimizer, final loss and steps",
+    )
     value_relation = TextChoicesField(
         choices_enum=enums.ValueRelationChoices,
         null=True,

@@ -129,6 +129,7 @@ def resolve_source_system(
     annotation_collection: "models.AnnotationCollection | None" = None,
     coordinate_system: "models.CoordinateSystem | None" = None,
     neuron_model: "models.NeuronModel | None" = None,
+    fit_spec: "models.FitSpec | None" = None,
 ) -> "models.CoordinateSystem":
     """The coordinate system a source is placed by, given the already-fetched owner.
 
@@ -153,16 +154,20 @@ def resolve_source_system(
             annotation_collection,
             coordinate_system,
             neuron_model,
+            fit_spec,
         )
         if value is not None
     ]
     if len(provided) != 1:
         raise ValueError(
-            "A registration must name exactly one source: a dataset, a lens, a table dataset, a sparse dataset, an annotation collection, a coordinate system, or a neuron model."
+            "A registration must name exactly one source: a dataset, a lens, a table dataset, a sparse dataset, an annotation collection, a coordinate system, a neuron model or a fit spec."
         )
 
     if coordinate_system is not None:
         return coordinate_system
+
+    if fit_spec is not None:
+        return fit_spec.coordinate_system
 
     if lens is not None:
         # An unsliced lens owns no system -- its space *is* the dataset's sample grid --
@@ -234,6 +239,7 @@ _DERIVATION_SOURCES: dict[str, tuple[type, str]] = {
         "coordinate_system",
     ),
     enums.DerivationSourceKind.NEURON_MODEL.value: (models.NeuronModel, "neuron_model"),
+    enums.DerivationSourceKind.FIT_SPEC.value: (models.FitSpec, "fit_spec"),
 }
 
 
@@ -353,6 +359,7 @@ def write_derivation_edges(
                     field=field,
                     reason=transform.reason,
                     value_relation=low.value_relation,
+                    fit=low.fit,
                     ctx=ctx,
                 )
             )

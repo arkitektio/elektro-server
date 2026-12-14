@@ -801,6 +801,7 @@ class LoweredDerivation:
     source_id: str
     transform: LoweredTransform
     value_relation: "enums.ValueRelation | None" = None
+    fit: dict | None = None
 
 
 #: What an omitted `transform` means. **UNMAPPABLE, not IDENTITY** -- naming a source is not
@@ -884,6 +885,32 @@ class NeuronModelDerivedFromInputModel(DerivedFromInputBase):
     SOURCE_FIELD: ClassVar[str] = "neuron_model"
 
 
+class FitInputModel(BaseModel):
+    """How a fitted model was fitted: the optimizer, the loss it ended at, and its steps."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    optimizer: str = Field(min_length=1)
+    loss: float
+    steps: int = Field(ge=1)
+
+
+class FitSpecDerivedFromInputModel(DerivedFromInputBase):
+    """Derived from a fit spec, through the space it owns."""
+
+    kind: Literal[enums.DerivationSourceKind.FIT_SPEC] = (
+        enums.DerivationSourceKind.FIT_SPEC
+    )
+    fit_spec: str
+    fit: FitInputModel | None = None
+    SOURCE_FIELD: ClassVar[str] = "fit_spec"
+
+    def lower(self) -> LoweredDerivation:
+        """Flatten, keeping the fit for its edge."""
+        fit = self.fit.model_dump() if self.fit else None
+        return dataclasses.replace(super().lower(), fit=fit)
+
+
 #: Every source kind, keyed by discriminator value.
 DERIVED_FROM_MEMBERS: dict[str, type[BaseModel]] = {
     enums.DerivationSourceKind.LENS.value: LensDerivedFromInputModel,
@@ -891,6 +918,7 @@ DERIVED_FROM_MEMBERS: dict[str, type[BaseModel]] = {
     enums.DerivationSourceKind.ANNOTATION_COLLECTION.value: AnnotationCollectionDerivedFromInputModel,
     enums.DerivationSourceKind.COORDINATE_SYSTEM.value: CoordinateSystemDerivedFromInputModel,
     enums.DerivationSourceKind.NEURON_MODEL.value: NeuronModelDerivedFromInputModel,
+    enums.DerivationSourceKind.FIT_SPEC.value: FitSpecDerivedFromInputModel,
 }
 
 #: The union the pydantic side carries, so a resolver never sees the flat wire shape.
@@ -899,7 +927,8 @@ DerivedFromSpec = Annotated[
     | DatasetDerivedFromInputModel
     | AnnotationCollectionDerivedFromInputModel
     | CoordinateSystemDerivedFromInputModel
-    | NeuronModelDerivedFromInputModel,
+    | NeuronModelDerivedFromInputModel
+    | FitSpecDerivedFromInputModel,
     Field(discriminator="kind"),
 ]
 
@@ -910,6 +939,7 @@ _DERIVED_FROM_SOURCE_FIELDS = (
     "annotation_collection",
     "coordinate_system",
     "neuron_model",
+    "fit_spec",
 )
 
 _TRANSFORM_DESCRIPTION = (
@@ -917,6 +947,25 @@ _TRANSFORM_DESCRIPTION = (
     "the lineage and claims no correspondence, which is the truth for a per-unit summary whose values are not at any sample. State IDENTITY for an in-place operation (a zero-phase "
     "filter), TRANSLATION for a window or for a causal filter's group delay, SCALE for a decimation, BY_DIMENSION for a reduction that drops an axis (a mean over channels). Only a "
     "mappable edge carries placement: derived data sits where its source sits exactly when it says how"
+)
+
+
+@kante.pydantic_input(
+    FitInputModel,
+    description="How a fitted model was fitted, recorded on its edge to the fit spec",
+)
+class FitInput:
+    """How a fitted model was fitted."""
+
+    optimizer: str = strawberry.field(
+        description="The optimizer and its settings, e.g. 'adam(lr=0.05)'"
+    )
+    loss: float = strawberry.field(description="The loss the fit ended at")
+    steps: int = strawberry.field(description="How many optimizer steps it took")
+
+
+_FIT_DESCRIPTION = (
+    "(FIT_SPEC) How the fit ran: optimizer, final loss, steps. Kept on this edge"
 )
 
 _VALUE_RELATION_DESCRIPTION = (
@@ -962,6 +1011,11 @@ class DerivedFromInput:
         default=None,
         description="(NEURON_MODEL) The neuron model this data was computed from -- the model a trace was simulated from, or the model another model was edited out of",
     )
+    fit_spec: strawberry.ID | None = strawberry.field(
+        default=None,
+        description="(FIT_SPEC) The fit spec a fitted model was fitted with",
+    )
+    fit: FitInput | None = strawberry.field(default=None, description=_FIT_DESCRIPTION)
     transform: TransformInput | None = strawberry.field(
         default=None, description=_TRANSFORM_DESCRIPTION
     )
@@ -980,6 +1034,8 @@ class DerivedFromInput:
             # The nested union is corrected first, so a bad transform is reported as a
             # transform error rather than as a shapeless one about the derivation.
             data["transform"] = self.transform.to_pydantic()
+        if self.fit is not None:
+            data["fit"] = self.fit.to_pydantic()
         return parse_union_member(DERIVED_FROM_MEMBERS, data, noun="derivation")
 
 
@@ -1104,6 +1160,29 @@ class NeuronModelDerivedFromInput:
     )
 
 
+@_derived_from_member(
+    FitSpecDerivedFromInputModel,
+    enums.DerivationSourceKind.FIT_SPEC,
+    "The fields a FIT_SPEC derivation reads",
+)
+class FitSpecDerivedFromInput:
+    """The FIT_SPEC member of the derivation source union."""
+
+    kind: enums.DerivationSourceKind = strawberry.field(
+        description="The discriminator: which member of DerivedFromInput this is"
+    )
+    fit_spec: strawberry.ID = strawberry.field(
+        description="The fit spec a fitted model was fitted with"
+    )
+    fit: FitInput | None = strawberry.field(default=None, description=_FIT_DESCRIPTION)
+    transform: TransformInput | None = strawberry.field(
+        default=None, description=_TRANSFORM_DESCRIPTION
+    )
+    value_relation: enums.ValueRelation | None = strawberry.field(
+        default=None, description=_VALUE_RELATION_DESCRIPTION
+    )
+
+
 #: The member inputs published to the SDL, for the schema's ``types=[...]``. Dropping one
 #: erases it from the SDL silently -- they are referenced by no field.
 derived_from_union_types: list[type] = [
@@ -1112,6 +1191,7 @@ derived_from_union_types: list[type] = [
     AnnotationCollectionDerivedFromInput,
     CoordinateSystemDerivedFromInput,
     NeuronModelDerivedFromInput,
+    FitSpecDerivedFromInput,
 ]
 
 

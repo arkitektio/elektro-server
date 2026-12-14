@@ -4,7 +4,7 @@ import strawberry
 from strawberry.experimental import pydantic
 
 from core import scalars
-from core.enums import BoundsTransform, DistributionKind, IonField, IonStyle
+from core.enums import BoundsTransform, DistributionKind, IonStyle
 from kanne_server import scalars as quantities
 
 from ..biophysics import (
@@ -13,7 +13,6 @@ from ..biophysics import (
     CompartmentInputModel,
     DistributionInputModel,
     IonInputModel,
-    IonTrainableInputModel,
     MechanismParamInputModel,
     SectionParamMapInputModel,
 )
@@ -46,9 +45,7 @@ class DistributionInput:
     )
 
 
-@pydantic.input(
-    BoundsInputModel, description="The range a trainable parameter is fitted in."
-)
+@pydantic.input(BoundsInputModel, description="The range a fit keeps a value in.")
 class BoundsInput:
     lower: quantities.GenericQuantity = strawberry.field(description="The lower bound.")
     upper: quantities.GenericQuantity = strawberry.field(description="The upper bound.")
@@ -71,14 +68,6 @@ class SectionParamMapInput:
     description: str | None = strawberry.field(
         default=None, description="Description of the parameter"
     )
-    trainable: bool = strawberry.field(
-        default=False,
-        description="Whether a fit may change this parameter (a linear one: both ends, within the same bounds).",
-    )
-    bounds: BoundsInput | None = strawberry.field(
-        default=None,
-        description="The range a fit keeps it in. Required when trainable.",
-    )
 
 
 @pydantic.input(
@@ -96,20 +85,6 @@ class MechanismParamInput:
     description: str | None = strawberry.field(
         default=None, description="Description of the parameter"
     )
-    trainable: bool = strawberry.field(
-        default=False,
-        description="Whether a fit may change it (where no compartment sets it itself).",
-    )
-    bounds: BoundsInput | None = strawberry.field(
-        default=None,
-        description="The range a fit keeps it in. Required when trainable.",
-    )
-
-
-@pydantic.input(IonTrainableInputModel, description="An ion value a fit may change.")
-class IonTrainableInput:
-    field: IonField = strawberry.field(description="Which value is trainable.")
-    bounds: BoundsInput = strawberry.field(description="The range a fit keeps it in.")
 
 
 @pydantic.input(
@@ -135,10 +110,6 @@ class IonInput:
     external_concentration: quantities.Concentration | None = strawberry.field(
         default=None,
         description="The extracellular concentration for this ion (NEURON <ion>o, e.g. nao).",
-    )
-    trainables: list[IonTrainableInput] = strawberry.field(
-        default_factory=list,
-        description="The values a fit may change: set ones only; a reversal under FIXED_REVERSAL, an internal concentration not under ACCUMULATED.",
     )
 
 

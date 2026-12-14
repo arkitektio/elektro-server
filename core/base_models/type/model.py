@@ -3,15 +3,8 @@ from pydantic import BaseModel, Field
 from core import enums
 from kanne_server import quantities as pq
 
-from .biophysics import BoundsModel, IonModel, MechanismParamModel
+from .biophysics import IonModel, MechanismParamModel
 from .cell import CellModel
-
-
-class ModelTrainableModel(BaseModel):
-    """A model-wide value a fit may change."""
-
-    field: enums.ModelField = Field(description="Which value is trainable.")
-    bounds: BoundsModel = Field(description="The range a fit keeps it in.")
 
 
 class MechanismRefModel(BaseModel):
@@ -72,7 +65,4 @@ class ModelConfigModel(BaseModel):
     )  # 36 °C
     label: str | None = Field(
         default=None, description="An optional label for the model configuration."
-    )
-    trainables: list[ModelTrainableModel] = Field(
-        default_factory=list, description="The model-wide values a fit may change."
     )

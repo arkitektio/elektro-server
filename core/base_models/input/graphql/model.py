@@ -1,16 +1,11 @@
 import strawberry
 from strawberry.experimental import pydantic
 
-from core.enums import InputPortKind, ModelField
+from core.enums import InputPortKind
 from kanne_server import scalars as quantities
 
-from ..model import (
-    InputPortInputModel,
-    MechanismRefInputModel,
-    ModelConfigInputModel,
-    ModelTrainableInputModel,
-)
-from .biophysics import BoundsInput, IonInput, MechanismParamInput
+from ..model import InputPortInputModel, MechanismRefInputModel, ModelConfigInputModel
+from .biophysics import IonInput, MechanismParamInput
 from .cell import CellInput
 
 
@@ -40,14 +35,6 @@ class InputPortInput:
     position: float = strawberry.field(
         default=0.5, description="The position along the section, 0 to 1."
     )
-
-
-@pydantic.input(
-    ModelTrainableInputModel, description="A model-wide value a fit may change."
-)
-class ModelTrainableInput:
-    field: ModelField = strawberry.field(description="Which value is trainable.")
-    bounds: BoundsInput = strawberry.field(description="The range a fit keeps it in.")
 
 
 @pydantic.input(
@@ -88,8 +75,4 @@ class ModelConfigInput:
     )
     label: str | None = strawberry.field(
         default=None, description="An optional label for the model configuration."
-    )
-    trainables: list[ModelTrainableInput] = strawberry.field(
-        default_factory=list,
-        description="The model-wide values a fit may change: ra and cm (set ones, where a section has none of its own), temperature, v_init.",
     )

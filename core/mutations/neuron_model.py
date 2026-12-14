@@ -1,4 +1,3 @@
-import copy
 import hashlib
 import json
 
@@ -18,34 +17,9 @@ from core.logic import graph as graph_logic
 from core.scoping import for_org
 
 
-def _without_untrained(config: dict) -> dict:
-    """The config without trainable fields newer than 10.0 at their defaults, so earlier hashes hold."""
-    config = copy.deepcopy(config)
-
-    def drop(d: dict, *keys: str) -> None:
-        for key in keys:
-            if d.get(key) in ([], False, None):
-                d.pop(key, None)
-
-    drop(config, "trainables")
-    for ion in config.get("ions", []):
-        drop(ion, "trainables")
-    for mp in config.get("mechanism_params", []):
-        drop(mp, "trainable", "bounds")
-    for cell in config.get("cells", []):
-        for section in cell["topology"]["sections"]:
-            drop(section, "trainables")
-        for comp in cell["biophysics"]["compartments"]:
-            for ion in comp.get("ions", []):
-                drop(ion, "trainables")
-    return config
-
-
 def get_model_hash(config: dict) -> str:
     """sha256 of the config's JSON, keys sorted. Pinned mechanism hashes make it cover dynamics."""
-    serialized = json.dumps(
-        _without_untrained(config), sort_keys=True, separators=(",", ":")
-    )
+    serialized = json.dumps(config, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
 
@@ -140,19 +114,24 @@ def _pinned_mechanisms(
     return {ref.name: found[ref.hash] for ref in config.mechanisms}
 
 
-def _check_params(
-    config: ModelConfigInputModel, pinned: dict[str, models.Mechanism]
-) -> None:
-    """Every set parameter is one its mechanism declares, in a unit of its dimension."""
+def declared_units(pinned: dict[str, models.Mechanism]) -> dict[str, dict[str, str]]:
+    """Per pinned mechanism name, the unit of each parameter it declares."""
     from elektro_mechanisms import UNITS, Dimension
 
-    declared = {
+    return {
         name: {
             p["name"]: UNITS[Dimension(p["dimension"])]
             for p in m.definition.get("parameters", [])
         }
         for name, m in pinned.items()
     }
+
+
+def _check_params(
+    config: ModelConfigInputModel, pinned: dict[str, models.Mechanism]
+) -> None:
+    """Every set parameter is one its mechanism declares, in a unit of its dimension."""
+    declared = declared_units(pinned)
 
     def check(mech: str, param: str, values: list[str | None], where: str) -> str:
         if param not in declared[mech]:
@@ -173,27 +152,14 @@ def _check_params(
             where = f"compartment {comp.id}"
             for sp in comp.section_params:
                 dist = sp.distribution
-                unit = check(
+                check(
                     sp.mechanism,
                     sp.param,
                     [dist.value, dist.proximal_value, dist.distal_value],
                     where,
                 )
-                if sp.bounds is not None:
-                    starts = [dist.value, dist.proximal_value, dist.distal_value]
-                    sp.bounds.check(
-                        f"{sp.mechanism}.{sp.param} in {where}",
-                        unit,
-                        [units.magnitude_in(s, unit) for s in starts if s is not None],
-                    )
     for mp in config.mechanism_params:
-        unit = check(mp.mechanism, mp.param, [mp.value], "mechanism_params")
-        if mp.bounds is not None:
-            mp.bounds.check(
-                f"{mp.mechanism}.{mp.param} in mechanism_params",
-                unit,
-                [units.magnitude_in(mp.value, unit)],
-            )
+        check(mp.mechanism, mp.param, [mp.value], "mechanism_params")
 
 
 def create_neuron_model(

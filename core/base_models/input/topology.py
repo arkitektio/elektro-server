@@ -1,9 +1,6 @@
 from pydantic import BaseModel, Field
 
-from core import enums
 from kanne_server import quantities as pq
-
-from .biophysics import BoundsInputModel
 
 
 class CoordInputModel(BaseModel):
@@ -35,13 +32,6 @@ class ConnectionInputModel(BaseModel):
         default=0.0,
         description="Which end of this section attaches to the parent: 0 (default) or 1.",
     )
-
-
-class SectionTrainableInputModel(BaseModel):
-    """A section value a fit may change. A trained length or diameter keeps the segment count as built."""
-
-    field: enums.SectionField = Field(description="Which value is trainable.")
-    bounds: BoundsInputModel = Field(description="The range a fit keeps it in.")
 
 
 class SectionInputModel(BaseModel):
@@ -83,10 +73,6 @@ class SectionInputModel(BaseModel):
     parent: ConnectionInputModel | None = Field(
         default=None,
         description="The connection to this section's parent section. None for the root section of the cell.",
-    )
-    trainables: list[SectionTrainableInputModel] = Field(
-        default_factory=list,
-        description="The values a fit may change: length or diameter of a stylized section (not coords), or its own ra or cm.",
     )
 
 

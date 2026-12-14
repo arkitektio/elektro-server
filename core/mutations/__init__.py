@@ -136,6 +136,12 @@ from .file import (
 )
 from .file_link import link_file as link_file
 from .file_link import unlink_file as unlink_file
+from .fit_spec import (
+    create_fit_spec as create_fit_spec,
+)
+from .fit_spec import (
+    delete_fit_spec as delete_fit_spec,
+)
 from .folder import (
     create_folder as create_folder,
 )

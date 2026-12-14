@@ -14,7 +14,9 @@ from strawberry.scalars import JSON
 from core import filters, models, scalars, scoping
 from core.analysis import compute_dominance
 from core.analysis.dominance import DEFAULT_WEIGHTS
+from core.base_models.type.fit import FreeValueModel
 from core.base_models.type.graphql.cell import Cell as Cell
+from core.base_models.type.graphql.fit import FreeValue
 from core.base_models.type.graphql.model import ModelConfig
 from core.base_models.type.model import ModelConfigModel
 from core.types._shared import (  # noqa: E402,F401  (re-exported: mutations and tests import them from here)
@@ -642,6 +644,58 @@ class NeuronModel(OrgScoped):
             )
             for d in compute_dominance(config, reference=reference, weights=weights)
         ]
+
+    fit_specs: list["FitSpec"] = strawberry_django.field(
+        description="The fit specs freeing values of this model"
+    )
+
+
+@strawberry_django.type(
+    models.FitSpec,
+    filters=filters.FitSpecFilter,
+    pagination=True,
+    ordering=filters.FitSpecOrder,
+    description="Which values of a neuron model a fit may change, and the bounds it keeps each in. The model stays one set of values; a fitted model derives from its parent, its target and this spec",
+)
+class FitSpec(OrgScoped):
+    id: auto
+    name: auto
+    description: str | None
+    hash: str = strawberry_django.field(
+        description="sha256 of the model's hash and the free values"
+    )
+    creator: User | None
+    created_at: datetime.datetime
+    neuron_model: NeuronModel = strawberry_django.field(
+        description="The model whose values it frees"
+    )
+    coordinate_system: Annotated[
+        "CoordinateSystem", strawberry.lazy("core.types.coords")
+    ] = strawberry_django.field(
+        description="The space this spec owns, so a fitted model's lineage can name it"
+    )
+
+    @strawberry_django.field(
+        only=["free"],
+        description="The free values, in the order of a fit's value vector",
+    )
+    def free(self, info: Info) -> list[FreeValue]:
+        return [
+            cast(FreeValue, FreeValueModel(**f))
+            for f in cast(models.FitSpec, self).free
+        ]
+
+
+@strawberry.type(
+    description="What deleting a fit spec would cost, without deleting it: the fitted models that would lose their link to it"
+)
+class FitSpecDeletePreflight:
+    """What a delete of a fit spec would cost."""
+
+    target: strawberry.ID = strawberry.field(description="The fit spec")
+    unlinked: list[NeuronModel] = strawberry.field(
+        description="The models fitted with it. They stay, but lose their edge to it and the fit (optimizer, loss, steps) recorded there"
+    )
 
 
 # The coordinate graph lives in its own module, at the path mikro keeps it. Imported last:

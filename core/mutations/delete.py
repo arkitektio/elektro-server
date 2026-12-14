@@ -99,7 +99,11 @@ def delete_neuron_model(info: Info, input: DeleteInput) -> strawberry.ID:
     parsed = input.to_pydantic()
     item = get_for_org(models.NeuronModel, info, id=parsed.id)
     enforce_delete(info, item)
-    systems = {item.coordinate_system_id}
+    # Its fit specs cascade with it; their spaces are swept too.
+    systems = {
+        item.coordinate_system_id,
+        *item.fit_specs.values_list("coordinate_system_id", flat=True),
+    }
     delete_flagging_stores(item)
     spaces_logic.sweep_empty_systems(systems)
     return strawberry.ID(parsed.id)

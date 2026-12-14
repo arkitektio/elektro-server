@@ -5,9 +5,8 @@ from pydantic import BaseModel, Field, model_validator
 from core import enums
 from kanne_server import quantities as pq
 
-from .biophysics import BoundsInputModel, IonInputModel, MechanismParamInputModel
+from .biophysics import IonInputModel, MechanismParamInputModel
 from .cell import CellInputModel
-from .topology import SectionInputModel
 
 
 class MechanismRefInputModel(BaseModel):
@@ -32,13 +31,6 @@ class InputPortInputModel(BaseModel):
         le=1.0,
         description="The position along the section, 0 to 1.",
     )
-
-
-class ModelTrainableInputModel(BaseModel):
-    """A model-wide value a fit may change."""
-
-    field: enums.ModelField = Field(description="Which value is trainable.")
-    bounds: BoundsInputModel = Field(description="The range a fit keeps it in.")
 
 
 class ModelConfigInputModel(BaseModel):
@@ -79,16 +71,11 @@ class ModelConfigInputModel(BaseModel):
     label: str | None = Field(
         default=None, description="An optional label for the model configuration."
     )
-    trainables: list[ModelTrainableInputModel] = Field(
-        default_factory=list,
-        description="The model-wide values a fit may change: ra and cm (set ones, where a section has none of its own), temperature, v_init.",
-    )
 
     @model_validator(mode="after")
     def check_cells(self) -> "ModelConfigInputModel":
         """after validation, check that the model is consistent"""
         self._check_unique_ions(self.ions, "the model-wide ion defaults")
-        self._check_model_trainables()
         if self.ra is not None and self.ra <= 0:
             raise ValueError("The model-wide default ra must be > 0.")
         if self.cm is not None and self.cm <= 0:
@@ -129,59 +116,6 @@ class ModelConfigInputModel(BaseModel):
                 )
 
         return self
-
-    @staticmethod
-    def _check_trainables(cell_id: str, section: SectionInputModel) -> None:
-        """A section's trainables: once per field, stylized geometry, an own ra/cm, bounds around it."""
-        from core import units
-        from kanne_server import scalars
-
-        where = f"Section {section.id} in cell {cell_id}"
-        fields = [t.field for t in section.trainables]
-        if len(set(fields)) != len(fields):
-            raise ValueError(f"{where} makes a value trainable twice.")
-        F = enums.SectionField
-        for t in section.trainables:
-            name = f"{enums.SectionField(t.field).value.lower()} of {where}"
-            if t.field in (F.LENGTH, F.DIAM) and section.coords:
-                raise ValueError(
-                    f"{where} has coords: its geometry comes from the points and cannot be trained."
-                )
-            value, scalar, unit = {
-                F.LENGTH: (section.length, scalars.Length, "um"),
-                F.DIAM: (section.diam, scalars.Length, "um"),
-                F.RA: (section.ra, scalars.Resistivity, "ohm*cm"),
-                F.CM: (section.cm, scalars.SpecificCapacitance, "uF/cm2"),
-            }[t.field]
-            if value is None:
-                raise ValueError(f"Trainable {name} needs the section's own value.")
-            t.bounds.check(name, unit, [units.canonical_in(value, scalar, unit)])
-
-    def _check_model_trainables(self) -> None:
-        """Model-wide trainables: once per field, a set ra/cm, temperature on a linear scale."""
-        from core import units
-        from kanne_server import scalars
-
-        fields = [t.field for t in self.trainables]
-        if len(set(fields)) != len(fields):
-            raise ValueError("The model makes a value trainable twice.")
-        F = enums.ModelField
-        for t in self.trainables:
-            name = f"the model's {enums.ModelField(t.field).value.lower()}"
-            value, scalar, unit = {
-                F.RA: (self.ra, scalars.Resistivity, "ohm*cm"),
-                F.CM: (self.cm, scalars.SpecificCapacitance, "uF/cm2"),
-                F.TEMPERATURE: (self.temperature, scalars.Temperature, "degC"),
-                F.V_INIT: (self.v_init, scalars.ElectricPotential, "mV"),
-            }[t.field]
-            if value is None:
-                raise ValueError(f"Trainable {name} needs a value (not the default).")
-            t.bounds.check(
-                name,
-                unit,
-                [units.canonical_in(value, scalar, unit)],
-                log=t.field != F.TEMPERATURE,  # degC is an offset unit
-            )
 
     @staticmethod
     def _check_topology(cell: CellInputModel) -> None:
@@ -239,7 +173,6 @@ class ModelConfigInputModel(BaseModel):
                 raise ValueError(
                     f"Section {section.id} in cell {cell.id} must have cm > 0."
                 )
-            ModelConfigInputModel._check_trainables(cell.id, section)
 
             if section.parent is None:
                 continue

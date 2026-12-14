@@ -174,6 +174,14 @@ class Query:
 
     mechanisms: list[types.Mechanism] = field()
     mechanism: types.Mechanism = field()
+    fit_specs: list[types.FitSpec] = field(
+        description="List fit specs: which values of a model a fit may change"
+    )
+    fit_spec: types.FitSpec = field(description="Get one fit spec")
+    preflight_delete_fit_spec = field(
+        resolver=queries.preflight_delete_fit_spec,
+        description="What deleting a fit spec would cost, without deleting it: the fitted models whose link to it, and the fit recorded there, the delete would erase",
+    )
 
     @field(permission_classes=[], description="Returns a list of cells in a model")
     def cells(
@@ -669,6 +677,12 @@ class Mutation:
         resolver=mutations.create_neuron_model,
         description="Create a new neuron model",
     )
+    create_fit_spec = mutation(
+        scope="elektro_models",
+        roles=MODELING_ROLES,
+        resolver=mutations.create_fit_spec,
+        description="Say which values of a neuron model a fit may change, each within bounds. Idempotent: the same values of the same model return the existing spec",
+    )
 
     # --- Guarded deletes ---------------------------------------------------
     # One delete per model. Each enforces the deletion guard (core.guards):
@@ -702,7 +716,13 @@ class Mutation:
         scope="elektro_models",
         roles=MODELING_ROLES,
         resolver=mutations.delete_neuron_model,
-        description="Delete an existing neuron model",
+        description="Delete an existing neuron model and its fit specs",
+    )
+    delete_fit_spec = mutation(
+        scope="elektro_models",
+        roles=MODELING_ROLES,
+        resolver=mutations.delete_fit_spec,
+        description="Delete a fit spec",
     )
     delete_experiment = mutation(
         resolver=mutations.delete_experiment,

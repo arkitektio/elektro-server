@@ -49,7 +49,7 @@ from kanne_server import scalars as kanne_scalars
 if TYPE_CHECKING:
     # Only for the lazy annotations below: `core.types` imports this module, so importing
     # it back at runtime would be a cycle.
-    from core.types import NeuronModel
+    from core.types import FitSpec, NeuronModel
     from core.types.annotation import Annotation, AnnotationCollection
     from core.types.array_dataset import ArrayDataset, CoordinateAnchor, DataArray, Lens
     from core.types.sparse_dataset import SparseDataset
@@ -96,6 +96,7 @@ Resident = Annotated[
         # submodule: `NeuronModel` is defined in `core/types/__init__.py` *above* that module's
         # import of this one, so by the time strawberry resolves this the package is complete.
         | Annotated["NeuronModel", strawberry.lazy("core.types")]
+        | Annotated["FitSpec", strawberry.lazy("core.types")]
     ),
     strawberry.union(
         "Resident",
@@ -350,6 +351,15 @@ class CoordinateSystem(OrgScoped):
         return graph_logic.transform_version(self)
 
 
+@strawberry.type(description="How a fitted model was fitted")
+class Fit:
+    """The optimizer, the loss it ended at, and its steps."""
+
+    optimizer: str = strawberry.field(description="The optimizer and its settings")
+    loss: float = strawberry.field(description="The loss the fit ended at")
+    steps: int = strawberry.field(description="How many optimizer steps it took")
+
+
 @strawberry.type(description="Where along one axis a transformation applies")
 class Selector:
     """One axis name and one discrete index on it."""
@@ -435,6 +445,14 @@ class Transformation(OrgScopedOrNested):
         """The edge's per-index scope, unpacked from the stored JSON."""
         stored = self.selector  # type: ignore[attr-defined]
         return Selector(axis=stored["axis"], index=stored["index"]) if stored else None
+
+    @kante.field(
+        description="(a fitted model's edge to its fit spec) How the fit ran: optimizer, final loss, steps"
+    )
+    def fit(self, info: Info) -> Fit | None:
+        """The fit, unpacked from the stored JSON."""
+        stored = self.fit  # type: ignore[attr-defined]
+        return Fit(**stored) if stored else None
 
     value_relation: enums.ValueRelation | None = kante.django_field(
         description="(derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces"

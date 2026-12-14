@@ -168,7 +168,7 @@ def _ids(data: GraphQLData, field: str) -> set[str]:
 
 def _report(workflow: Workflow, key: str, *, dry_run: bool) -> GraphQLData:
     """What sharing ``workflow`` reports: its experiment and dataset put in, its lens covered by
-    its dataset, the lens over the older dataset left out, the model collections unknown."""
+    its dataset, the lens over the older dataset left out, the model collections and fit specs unknown."""
     return {
         "collaboration": key,
         "dryRun": dry_run,
@@ -188,7 +188,7 @@ def _report(workflow: Workflow, key: str, *, dry_run: bool) -> GraphQLData:
                 "whole": str(workflow.older.pk),
             }
         ],
-        "unknown": ["@elektro/modelcollection"],
+        "unknown": ["@elektro/fitspec", "@elektro/modelcollection"],
     }
 
 

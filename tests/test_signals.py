@@ -98,8 +98,8 @@ def test_the_manifest_declares_every_model_signal() -> None:
 
 def test_the_manifest_lists_what_elektro_hosts_with_its_descriptors() -> None:
     hosted = {s["identifier"]: s for s in service.manifest()["structures"]}
-    # Everything signalled is hosted; a lens is hosted without ever being signalled.
-    assert set(hosted) == {*EXPECTED, "@elektro/lens"}
+    # Everything signalled is hosted; a lens and a fit spec are hosted without ever being signalled.
+    assert set(hosted) == {*EXPECTED, "@elektro/lens", "@elektro/fitspec"}
     assert hosted["@elektro/folder"]["label"] == "Folder"
     array_keys = [d["key"] for d in hosted["@elektro/arraydataset"]["descriptors"]]
     assert array_keys == [d["key"] for d in hosted["@elektro/lens"]["descriptors"]]

@@ -32,6 +32,12 @@ mutation ($input: CreateFitSpecInput!) {
   }
 }
 """
+FIT_RUNS = """
+query ($id: ID!) {
+  fitSpec(id: $id) { fitRuns { model { id } fit { optimizer loss steps } } }
+}
+"""
+
 PREFLIGHT_DELETE_FIT_SPEC = """
 query ($id: ID!) { preflightDeleteFitSpec(id: $id) { unlinked { id } } }
 """
@@ -278,6 +284,12 @@ async def test_a_fitted_model_names_its_spec_and_how_it_was_fitted_until_the_spe
     ]
     assert edges[0][1] is None
     assert edges[1] == (stored.coordinate_system_id, fit)
+
+    res = await aexecute(FIT_RUNS, {"id": spec["id"]})
+    assert not res.errors, res.errors
+    assert res.data == {
+        "fitSpec": {"fitRuns": [{"model": {"id": str(child.pk)}, "fit": fit}]}
+    }
 
     res = await aexecute(PREFLIGHT_DELETE_FIT_SPEC, {"id": spec["id"]})
     assert not res.errors, res.errors

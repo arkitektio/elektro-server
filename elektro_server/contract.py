@@ -111,6 +111,11 @@ HOSTS = Hosts(
             description="A neuron model for NEURON simulation: its cells, their sections (compartments), biophysics and mechanisms, as a simulation runs them.",
         ),
         Structure(
+            identifier="@elektro/fitspec",
+            label="Fit Spec",
+            description="Which values of a neuron model a fit may change, each within bounds; a fit run takes one and publishes the fitted model.",
+        ),
+        Structure(
             identifier="@elektro/modelcollection",
             label="Model Collection",
             description="A named collection of neuron models that are compared against each other.",

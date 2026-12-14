@@ -198,3 +198,20 @@ def fitted_from(spec: "models.FitSpec") -> "QuerySet[models.NeuronModel]":
         output=spec.coordinate_system_id, parent__isnull=True
     ).values("input")
     return models.NeuronModel.objects.filter(coordinate_system__in=inputs)
+
+
+def fit_runs(
+    spec: "models.FitSpec",
+) -> "list[tuple[models.NeuronModel, dict | None]]":
+    """The models fitted with ``spec``, newest first, each with the fit its edge records."""
+    from core import models
+
+    fits = dict(
+        models.Transformation.objects.filter(
+            output=spec.coordinate_system_id, parent__isnull=True
+        ).values_list("input", "fit")
+    )
+    fitted = models.NeuronModel.objects.filter(coordinate_system__in=fits).order_by(
+        "-id"
+    )
+    return [(m, fits[m.coordinate_system_id]) for m in fitted]

@@ -155,6 +155,11 @@ def _model_collection_needs(collection: models.ModelCollection) -> list[Model | 
     return [collection.comparison, *collection.models.all()]
 
 
+def _fit_spec_needs(spec: models.FitSpec) -> list[Model | None]:
+    """The model a spec frees values of, and the spec's own space."""
+    return [spec.neuron_model, *_space(spec.coordinate_system)]
+
+
 def _file_needs(file: models.File) -> list[Model | None]:
     """The store holding a file's bytes."""
     return [file.store]
@@ -186,6 +191,8 @@ sparsedataset = service.structure(
 neuronmodel = service.structure(
     models.NeuronModel, "@elektro/neuronmodel", depends=_neuron_model_needs
 )
+# Hosted, never announced, like a lens: an action takes one, and the model it belongs to is the news.
+fitspec = service.structure(models.FitSpec, "@elektro/fitspec", depends=_fit_spec_needs)
 modelcollection = service.structure(
     models.ModelCollection, "@elektro/modelcollection", depends=_model_collection_needs
 )

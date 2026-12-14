@@ -28,7 +28,7 @@ from core.types._shared import (  # noqa: E402,F401  (re-exported: mutations and
 )
 
 if TYPE_CHECKING:
-    from core.types.coords import Resident
+    from core.types.coords import Fit, Resident
 
 
 @strawberry.type(description="A parameter a mechanism declares")
@@ -684,6 +684,30 @@ class FitSpec(OrgScoped):
             cast(FreeValue, FreeValueModel(**f))
             for f in cast(models.FitSpec, self).free
         ]
+
+    @strawberry_django.field(
+        description="The models fitted with it, newest first, each with how it was fitted"
+    )
+    def fit_runs(self, info: Info) -> list["FitRun"]:
+        from core.logic import fit_spec as fit_spec_logic
+        from core.types.coords import Fit
+
+        return [
+            FitRun(model=cast(NeuronModel, m), fit=Fit(**f) if f else None)
+            for m, f in fit_spec_logic.fit_runs(cast(models.FitSpec, self))
+        ]
+
+
+@strawberry.type(description="One model fitted with a fit spec, and how it was fitted")
+class FitRun:
+    """A fitted model and the fit its edge to the spec records."""
+
+    model: NeuronModel = strawberry.field(description="The fitted model")
+    fit: Annotated["Fit", strawberry.lazy("core.types.coords")] | None = (
+        strawberry.field(
+            description="The optimizer, final loss and steps; null when the fit recorded none"
+        )
+    )
 
 
 @strawberry.type(

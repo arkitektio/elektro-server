@@ -1,5 +1,7 @@
 """``preflightDeleteFitSpec``: what deleting a fit spec would cost, without deleting it."""
 
+from typing import cast
+
 import strawberry
 from kante.types import Info
 
@@ -15,5 +17,5 @@ def preflight_delete_fit_spec(
     spec = get_for_org(models.FitSpec, info, id=id)
     return types.FitSpecDeletePreflight(
         target=strawberry.ID(str(spec.pk)),
-        unlinked=list(fit_spec_logic.fitted_from(spec)),
+        unlinked=cast(list[types.NeuronModel], list(fit_spec_logic.fitted_from(spec))),
     )

@@ -299,10 +299,8 @@ def write_offset(
     """
     source_unit, target_unit = clock_unit(source), clock_unit(target)
     start = seconds_in(target_unit, offset / _PICOSECONDS_PER_SECOND)
-    axes = {
-        "input_axes": [time_axis(source).name],
-        "output_axes": [time_axis(target).name],
-    }
+    input_axes = [time_axis(source).name]
+    output_axes = [time_axis(target).name]
 
     if (
         coords_logic.units_are_interchangeable(source_unit, target_unit)
@@ -317,7 +315,8 @@ def write_offset(
             translation=[start],
             validity=validity,
             ctx=ctx,
-            **axes,
+            input_axes=input_axes,
+            output_axes=output_axes,
         )
 
     # Two units, or a drift: the edge has to state the factor, which a TRANSLATION cannot.
@@ -332,7 +331,8 @@ def write_offset(
         affine=[[factor, start]],
         validity=validity,
         ctx=ctx,
-        **axes,
+        input_axes=input_axes,
+        output_axes=output_axes,
     )
 
 

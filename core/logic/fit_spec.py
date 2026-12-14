@@ -85,6 +85,8 @@ def _check_one(
                 raise ValueError(f"{where} is uniform: it has no end.")
             value = dist.value
         assert f.mechanism is not None and f.param is not None
+        if value is None:
+            raise ValueError(f"The model sets no value for {where}.")
         unit = declared[f.mechanism][f.param]
         f.bounds.check(where, unit, [units.magnitude_in(value, unit)])
     elif kind == K.MECHANISM_PARAM:

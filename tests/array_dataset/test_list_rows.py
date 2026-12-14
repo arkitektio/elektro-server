@@ -14,7 +14,7 @@ from tests.coords._helpers import counted
 from tests.fixture_types import AExecute, CreateArrayDatasetFactory, NeuronModelFactory
 from tests.seed import SOMA_MODEL
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 ROWS = """query { arrayDatasets(ordering: [{id: ASC}]) {
   id name multiscale shape axisNames valueUnit spec simulation { duration model { id name } }

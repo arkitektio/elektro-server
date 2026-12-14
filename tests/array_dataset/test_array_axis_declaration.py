@@ -25,7 +25,7 @@ from strawberry.types import ExecutionResult
 from core.models import ArrayDataset, CoordinateSystem
 from tests.fixture_types import AExecute, ZarrStoreFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 CREATE = """

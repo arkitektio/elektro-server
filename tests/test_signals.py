@@ -111,7 +111,7 @@ def test_the_manifest_lists_what_elektro_hosts_with_its_descriptors() -> None:
     assert hosted["@elektro/tabledataset"]["descriptors"] == []
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db(transaction=True)  # the signal goes out at commit
 def test_a_save_is_signalled_signed_by_this_instance(intake: _Intake) -> None:
     from core.models import Experiment
 

@@ -30,7 +30,7 @@ from tests import seed
 from tests.fixture_types import AExecute, SimulationChainFactory
 from tests.seed import axis
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 #: mikro's fixture, a real lattice fit: rows (y, x), columns (row, col, 1). Its linear part is

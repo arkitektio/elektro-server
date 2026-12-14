@@ -22,7 +22,7 @@ from core import enums, models
 from core.logic import graph as graph_logic
 from tests import seed
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 async def test_an_roi_behind_a_map_axis_edge_is_permuted_not_mislabelled(

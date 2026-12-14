@@ -14,7 +14,7 @@ from core.logic import graph
 from core.models import Transformation
 from tests import seed
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 async def test_a_dataset_lives_in_a_sample_grid_with_no_units(

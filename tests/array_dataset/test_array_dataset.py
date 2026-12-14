@@ -26,7 +26,7 @@ from core.models import (
 )
 from tests.fixture_types import AExecute, CreateArrayDatasetFactory, ZarrStoreFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 UPDATE = """

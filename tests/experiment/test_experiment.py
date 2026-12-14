@@ -25,7 +25,7 @@ from core.models import (
 from tests import seed
 from tests.fixture_types import AExecute, GraphQLData, SimulationChainFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 LAYER_FIELDS = """

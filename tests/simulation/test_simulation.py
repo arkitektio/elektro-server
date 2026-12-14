@@ -35,7 +35,7 @@ from tests.fixture_types import (
 )
 from tests.seed import SOMA_MODEL
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 _ANCHORS = "anchors { coordinates recordingSite { kind label cell location position model { id } } stimulusSite { kind label } simulation { model { id } duration dt } }"

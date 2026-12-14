@@ -37,7 +37,7 @@ from tests.fixture_types import (
 )
 from tests.seed import create_dataset, create_file, create_folder
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 CREATE_WITH_SOURCES = """

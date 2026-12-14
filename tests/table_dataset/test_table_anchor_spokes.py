@@ -21,7 +21,7 @@ from core import models
 from tests import seed
 from tests.fixture_types import AExecute, NeuronModelFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 CREATE_TABLE = """
 mutation Create($input: CreateTableDatasetInput!) {

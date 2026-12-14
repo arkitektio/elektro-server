@@ -21,7 +21,7 @@ from tests.fixture_types import (
     ZarrStoreFactory,
 )
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 FROM_FILE_LIKE = """

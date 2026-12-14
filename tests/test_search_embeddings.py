@@ -23,7 +23,7 @@ from embeddings.healer import reembed_all, reembed_stale
 from tests.fixture_types import AExecute
 from tests.seed import create_array_dataset, create_sparse_dataset, create_table_dataset
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 QUERY = "detect cells"
 

@@ -31,7 +31,7 @@ from tests import seed
 from tests.coords._helpers import add_layer, counted, create_experiment
 from tests.fixture_types import AExecute, GraphQLData
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 #: A purely spatial grid. `seed.SIMPLE_AXES` leads with a CHANNEL axis, and an "isotropic"

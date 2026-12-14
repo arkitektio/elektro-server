@@ -44,8 +44,7 @@ async def run(ctx: HttpContext, query: str, **variables: object) -> dict:
 DUPLICATES = "query ($id: ID!) { file(id: $id) { duplicates { name } } }"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_file_names_the_files_with_its_digest_and_size(
     db: None, authenticated_context: HttpContext
 ) -> None:
@@ -59,8 +58,7 @@ async def test_a_file_names_the_files_with_its_digest_and_size(
     assert data["file"]["duplicates"] == [{"name": "copy.czi"}]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_file_whose_digest_is_owed_has_no_duplicates(
     db: None, authenticated_context: HttpContext
 ) -> None:
@@ -72,8 +70,7 @@ async def test_a_file_whose_digest_is_owed_has_no_duplicates(
     assert data["file"]["duplicates"] == []
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_another_organizations_copy_is_never_named(
     db: None, authenticated_context: HttpContext, other_org_context: HttpContext
 ) -> None:
@@ -92,8 +89,7 @@ async def test_another_organizations_copy_is_never_named(
     assert candidates["fileCandidates"] == [{"name": "mine.czi"}]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_candidates_match_size_and_sample(
     db: None, authenticated_context: HttpContext
 ) -> None:
@@ -115,8 +111,7 @@ async def test_candidates_match_size_and_sample(
     assert data["fileCandidates"] == [{"name": "match.czi", "store": {"digest": None}}]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_groups_list_the_most_redundant_bytes_first(
     db: None, authenticated_context: HttpContext
 ) -> None:
@@ -152,8 +147,7 @@ async def test_groups_list_the_most_redundant_bytes_first(
     assert page["fileDuplicateGroups"] == [{"digest": DIGEST_A}]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_duplicated_filter_splits_the_files(
     db: None, authenticated_context: HttpContext
 ) -> None:

@@ -20,7 +20,7 @@ from core.logic import clocks, graph, space_graph
 from core.models import CoordinateSystem, Transformation
 from tests import seed
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 KHZ_30 = 30_000 * 10**9  # nanohertz
 SECONDS_2 = 2 * 10**12  # picoseconds

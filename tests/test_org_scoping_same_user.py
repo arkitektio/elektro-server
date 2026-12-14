@@ -82,8 +82,7 @@ def test_the_field_discovery_finds_the_folder_lists() -> None:
     assert {"folders", "myfolders", "files", "myfiles", "arrayDatasets"} <= set(fields)
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_list_fields_hide_the_other_org(
     db: None,
     authenticated_context: HttpContext,
@@ -103,8 +102,7 @@ async def test_list_fields_hide_the_other_org(
     assert not leaks, f"the same user acting in another org sees: {leaks}"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_pinned_and_mine_stay_in_the_acting_org(
     db: None,
     authenticated_context: HttpContext,
@@ -120,8 +118,7 @@ async def test_pinned_and_mine_stay_in_the_acting_org(
     assert not await _ids("myfolders", same_user_other_org_context)
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_my_fields_only_list_the_callers_rows(
     db: None, authenticated_context: HttpContext, bot_context: HttpContext
 ) -> None:
@@ -136,8 +133,7 @@ async def test_my_fields_only_list_the_callers_rows(
     assert str(my_file.pk) in file_ids and str(their_file.pk) not in file_ids
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 @pytest.mark.parametrize("mutation", ["createFolder", "ensureFolder", "updateFolder"])
 async def test_folder_parent_must_be_in_the_acting_org(
     db: None,
@@ -163,8 +159,7 @@ async def test_folder_parent_must_be_in_the_acting_org(
     assert not await Folder.objects.filter(parent=parent).aexists()
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_rename_without_parent_keeps_the_parent(
     db: None, authenticated_context: HttpContext
 ) -> None:
@@ -182,8 +177,7 @@ async def test_rename_without_parent_keeps_the_parent(
     assert child.parent_id == parent.pk
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_children_do_not_cross_orgs(
     db: None,
     authenticated_context: HttpContext,

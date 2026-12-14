@@ -30,7 +30,7 @@ from tests import seed
 from tests.coords._helpers import create_experiment
 from tests.fixture_types import AExecute
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 LENSES = """

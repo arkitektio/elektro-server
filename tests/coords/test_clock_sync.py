@@ -17,7 +17,7 @@ from core.models import CoordinateSystem, Transformation
 from tests import seed
 from tests.fixture_types import AExecute
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 NINE = datetime.datetime(2026, 9, 18, 9, 0, 0, tzinfo=datetime.UTC)
 

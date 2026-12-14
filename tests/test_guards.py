@@ -22,7 +22,7 @@ from core import guards, models
 from elektro_server.contract import ADMIN
 from tests.fixture_types import AExecute
 
-pytestmark = pytest.mark.django_db(transaction=True)
+pytestmark = pytest.mark.django_db
 
 
 def _info(
@@ -183,7 +183,6 @@ mutation ($input: DeleteInput!) { deleteLayer(input: $input) }
 """
 
 
-@pytest.mark.asyncio
 async def test_delete_denied_for_other_org(
     aexecute: AExecute,
     authenticated_context: HttpContext,
@@ -197,7 +196,6 @@ async def test_delete_denied_for_other_org(
     assert await models.Folder.objects.filter(id=ds.id).aexists()
 
 
-@pytest.mark.asyncio
 async def test_delete_layer_defers_to_its_experiment(
     aexecute: AExecute, authenticated_context: HttpContext
 ) -> None:

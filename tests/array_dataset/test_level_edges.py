@@ -22,7 +22,7 @@ from kante.context import HttpContext
 from core import enums, models
 from tests import seed
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 _PHYSICAL_AXES = [

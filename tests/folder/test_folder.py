@@ -20,7 +20,7 @@ from tests.fixture_types import (
     DatasetFactory,
 )
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 CREATE_FOLDER = "mutation ($input: CreateFolderInput!) { createFolder(input: $input) { id name parent { id } } }"

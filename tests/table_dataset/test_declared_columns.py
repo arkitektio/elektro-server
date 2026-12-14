@@ -82,8 +82,7 @@ async def _create(
 # --- the declaration is checked against the file -----------------------------
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_declaration_that_matches_the_file_is_stored_as_given(
     authenticated_context: HttpContext,
 ) -> None:
@@ -109,8 +108,7 @@ async def test_a_declaration_that_matches_the_file_is_stored_as_given(
     ]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_column_the_file_does_not_have_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -126,8 +124,7 @@ async def test_a_column_the_file_does_not_have_is_refused(
     assert "the declaration has ['not_in_the_file'] and the file does not" in message
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_column_of_the_file_left_undeclared_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -140,8 +137,7 @@ async def test_a_column_of_the_file_left_undeclared_is_refused(
     assert "the file has ['label'] and the declaration does not" in message
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_declared_order_must_be_the_files(
     authenticated_context: HttpContext,
 ) -> None:
@@ -155,8 +151,7 @@ async def test_the_declared_order_must_be_the_files(
     assert "the same columns in a different order" in message
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_dtype_the_file_does_not_have_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -175,8 +170,7 @@ async def test_a_dtype_the_file_does_not_have_is_refused(
     assert "DuckDB" in message, "say which vocabulary the name is from"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_pandas_dtype_name_is_refused_as_such(
     authenticated_context: HttpContext,
 ) -> None:
@@ -194,8 +188,7 @@ async def test_a_pandas_dtype_name_is_refused_as_such(
 # --- axis-ness is part of the one column declaration -------------------------
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_axis_must_be_a_column_of_the_file(
     authenticated_context: HttpContext,
 ) -> None:
@@ -214,8 +207,7 @@ async def test_an_axis_must_be_a_column_of_the_file(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_column_may_not_claim_the_coordinate_role(
     authenticated_context: HttpContext,
 ) -> None:
@@ -231,8 +223,7 @@ async def test_a_column_may_not_claim_the_coordinate_role(
 # --- how wide a table may be -------------------------------------------------
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_matrix_wide_file_is_refused_and_told_where_it_belongs(
     authenticated_context: HttpContext,
 ) -> None:
@@ -261,8 +252,7 @@ async def test_a_matrix_wide_file_is_refused_and_told_where_it_belongs(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_table_just_inside_the_cap_is_accepted(
     authenticated_context: HttpContext,
 ) -> None:
@@ -281,8 +271,7 @@ async def test_a_table_just_inside_the_cap_is_accepted(
 # --- the store has to know its own columns for any of this to mean anything ---
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_store_that_knows_no_columns_is_refused(
     authenticated_context: HttpContext,
 ) -> None:

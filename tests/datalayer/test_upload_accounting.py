@@ -34,7 +34,7 @@ from tests.fixture_types import (
     ZarrStoreFactory,
 )
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 P = ParamSpec("P")
 R = TypeVar("R")

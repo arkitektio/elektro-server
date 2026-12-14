@@ -14,7 +14,7 @@ from core.models import ArrayDataset, FileLink
 from tests.fixture_types import AExecute
 from tests.seed import create_file, create_folder
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 FILE_QUERY = """
     query List($filters: FileFilter) {

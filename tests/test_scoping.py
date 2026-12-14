@@ -35,7 +35,7 @@ def test_organization_path_direct() -> None:
     assert scoping.organization_path(ArrayDataset) == "organization"
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_for_org_scopes_queryset(
     authenticated_context: HttpContext, other_org_context: HttpContext
 ) -> None:
@@ -147,7 +147,7 @@ def test_every_model_reaches_an_organization_over_required_links(
 # --- the one relaxation: a relation of an already-scoped parent keeps its prefetch ---------------
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_nested_scoping_relaxes_only_for_the_relation_of_a_known_parent(
     authenticated_context: HttpContext, other_org_context: HttpContext
 ) -> None:

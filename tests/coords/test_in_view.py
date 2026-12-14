@@ -33,7 +33,7 @@ from tests import seed
 from tests.coords._helpers import QueryCounter
 from tests.fixture_types import AExecute
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 SPATIAL_AXES = seed.ZYX_AXES

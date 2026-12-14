@@ -30,8 +30,7 @@ DESCRIBED = """
 """
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_object_answers_the_descriptors_its_structure_declares(
     aexecute: AExecute, authenticated_context: HttpContext
 ) -> None:
@@ -81,8 +80,7 @@ async def test_an_object_answers_the_descriptors_its_structure_declares(
     assert set(result.data["lens"]["descriptors"]) == set(declared["@elektro/lens"])
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db(transaction=True)  # the signal goes out at commit
 async def test_the_field_answers_what_the_signal_carried(
     intake: _Intake,  # noqa: F811 - the imported fixture, requested by name
     aexecute: AExecute,
@@ -117,8 +115,7 @@ async def test_the_field_answers_what_the_signal_carried(
     assert created[0]["descriptors"]["@elektro/n_samples"] == 1000
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_sweep_for_one_organization_claims_only_its_rows(
     authenticated_context: HttpContext, other_org_context: HttpContext
 ) -> None:
@@ -152,8 +149,7 @@ async def test_a_sweep_for_one_organization_claims_only_its_rows(
 REQUIRED = "query Required($requires: [DescriptorConstraintInput!]!) { arrayDatasets(filters: {requires: $requires}) { id } lenses(filters: {requires: $requires}) { id dataset { id } } }"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_port_asks_for_what_the_values_measure(
     aexecute: AExecute, create_array_dataset: CreateArrayDatasetFactory
 ) -> None:
@@ -227,8 +223,7 @@ async def test_a_port_asks_for_what_the_values_measure(
     assert result.errors and "not a descriptor here" in result.errors[0].message
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_setup_job_gives_a_row_what_it_owes(
     create_array_dataset: CreateArrayDatasetFactory,
 ) -> None:

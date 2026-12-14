@@ -6,7 +6,6 @@ import json
 from collections.abc import Mapping, Sequence
 
 import pytest
-import pytest_asyncio
 from elektro_mechanisms import definition_hash
 from elektro_mechanisms.library import PAS
 from kante.context import HttpContext
@@ -14,7 +13,7 @@ from kante.context import HttpContext
 from core.models import Mechanism, NeuronModel, Transformation
 from tests.fixture_types import AExecute, NeuronModelFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 CREATE_NEURON_MODEL = """
@@ -58,9 +57,9 @@ def _uniform(value: str) -> dict[str, object]:
     return {"kind": "UNIFORM", "value": value}
 
 
-@pytest_asyncio.fixture
-async def pas(authenticated_context: HttpContext) -> Mechanism:
-    return await Mechanism.objects.acreate(
+@pytest.fixture
+def pas(authenticated_context: HttpContext) -> Mechanism:
+    return Mechanism.objects.create(
         name="pas",
         hash=PAS_HASH,
         definition=PAS.model_dump(mode="json"),

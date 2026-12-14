@@ -34,7 +34,7 @@ from tests import seed
 from tests.coords._helpers import add_layer, create_experiment, derive, derived_dataset
 from tests.fixture_types import AExecute, GraphQLData, ZarrStoreFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 REGISTER = """

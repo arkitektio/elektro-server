@@ -87,8 +87,7 @@ async def _create(
 # --- the space is the axis-typed columns, in file order ----------------------
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_axis_order_is_the_column_order(
     authenticated_context: HttpContext,
 ) -> None:
@@ -111,8 +110,7 @@ async def test_the_axis_order_is_the_column_order(
     assert [column["name"] for column in table["columns"]] == ["y", "x", "photons"]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_column_without_axis_type_is_an_ordinary_column(
     authenticated_context: HttpContext,
 ) -> None:
@@ -136,8 +134,7 @@ async def test_a_column_without_axis_type_is_an_ordinary_column(
     assert roles == {"y": "COORDINATE", "x": "ATTRIBUTE", "photons": "ATTRIBUTE"}
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_axis_type_beside_a_role_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -160,8 +157,7 @@ async def test_axis_type_beside_a_role_is_refused(
 # --- identification, carried on the column ------------------------------------
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_index_axis_may_be_identified_by_the_table_it_enumerates(
     authenticated_context: HttpContext,
 ) -> None:
@@ -225,8 +221,7 @@ async def test_an_index_axis_may_be_identified_by_the_table_it_enumerates(
     assert references["nucleus_id"] is None
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_data_column_may_reference_a_table(
     authenticated_context: HttpContext,
 ) -> None:
@@ -282,8 +277,7 @@ async def test_a_data_column_may_reference_a_table(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_keying_source_on_a_data_column_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -318,8 +312,7 @@ async def test_a_keying_source_on_a_data_column_is_refused(
     assert "`axisType: INDEX`" in message, "the refusal names the fix"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_table_identification_on_a_space_axis_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -367,8 +360,7 @@ async def test_a_table_identification_on_a_space_axis_is_refused(
     )()
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_axis_identified_by_two_tables_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -435,8 +427,7 @@ async def test_an_axis_identified_by_two_tables_is_refused(
     assert "two masks may key one axis" in message, "say which fan-in is meaningful"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_axis_with_no_identification_is_ordinary(
     authenticated_context: HttpContext,
 ) -> None:

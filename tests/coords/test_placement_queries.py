@@ -27,7 +27,7 @@ from tests import seed
 from tests.coords._helpers import QueryCounter, add_layer, counted, create_experiment
 from tests.fixture_types import AExecute, SimulationChainFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 _VIEW_PLACEMENT = """

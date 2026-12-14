@@ -27,7 +27,7 @@ from tests.fixture_types import (
     SimulationChainFactory,
 )
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 EXPERIMENT = "query ($id: ID!) { experiment(id: $id) { id name } }"
 DATASET = "query ($id: ID!) { arrayDataset(id: $id) { id } }"

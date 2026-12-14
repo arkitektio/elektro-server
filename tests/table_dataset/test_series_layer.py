@@ -13,7 +13,7 @@ from core import models
 from tests import seed
 from tests.fixture_types import AExecute, GraphQLData
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 CREATE_TABLE = "mutation ($input: CreateTableDatasetInput!) { createTableDataset(input: $input) { id coordinateSystem { id } } }"
 

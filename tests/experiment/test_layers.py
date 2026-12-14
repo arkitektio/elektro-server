@@ -8,7 +8,7 @@ per-kind ones refuse a layer of another kind, and nothing a layer draws goes wit
 
 import pytest
 from asgiref.sync import sync_to_async
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from kante.context import HttpContext
 
 from core import models
@@ -16,7 +16,7 @@ from tests import seed
 from tests.coords._helpers import add_layer
 from tests.fixture_types import AExecute
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 CREATE_LAYER = "mutation ($input: CreateLayerInput!) { createLayer(input: $input) { id kind name order blending opacity visible } }"
@@ -145,12 +145,17 @@ async def test_the_database_refuses_a_layer_with_the_wrong_source(
 ) -> None:
     """The mutations check it first, to say it in a sentence; the constraint is what holds for a write that goes around them."""
     experiment, _, lens, raster = await _staged(authenticated_context)
+
+    def create(**fields: object) -> None:
+        with (
+            transaction.atomic()
+        ):  # a savepoint: the test's transaction survives the refusal
+            models.ExperimentLayer.objects.create(**fields)
+
     with pytest.raises(IntegrityError):
-        await sync_to_async(models.ExperimentLayer.objects.create)(
-            experiment=experiment, kind="spikes", lens=lens
-        )
+        await sync_to_async(create)(experiment=experiment, kind="spikes", lens=lens)
     with pytest.raises(IntegrityError):
-        await sync_to_async(models.ExperimentLayer.objects.create)(
+        await sync_to_async(create)(
             experiment=experiment, kind="trace", lens=lens, sparse_dataset=raster
         )
 

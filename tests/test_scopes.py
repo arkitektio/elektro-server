@@ -37,7 +37,6 @@ def test_every_root_field_asks_for_a_scope_elektro_declares() -> None:
 
 
 @pytest.mark.django_db
-@pytest.mark.asyncio
 async def test_an_app_granted_reads_reads_and_writes_nothing(
     backend_stack: BackendStack,
 ) -> None:
@@ -49,7 +48,6 @@ async def test_an_app_granted_reads_reads_and_writes_nothing(
 
 
 @pytest.mark.django_db
-@pytest.mark.asyncio
 async def test_the_all_scope_writes(backend_stack: BackendStack) -> None:
     made = await schema.execute(MAKE_FOLDER, context_value=_as("test"))
     assert made.errors is None, made.errors

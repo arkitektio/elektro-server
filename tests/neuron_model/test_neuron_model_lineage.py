@@ -13,7 +13,7 @@ from strawberry.types import ExecutionResult
 from core.models import NeuronModel, Transformation
 from tests.fixture_types import AExecute, NeuronModelFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 CREATE_NEURON_MODEL = """

@@ -26,7 +26,7 @@ from tests import seed
 from tests.conftest import token_context
 from tests.fixture_types import GraphQLData, GuestFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 SHARE = """
 mutation ($input: ShareWorkflowInput!) {

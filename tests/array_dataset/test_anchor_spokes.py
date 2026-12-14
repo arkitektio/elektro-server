@@ -22,7 +22,7 @@ from rigkit.models import RigStateModel
 from tests import seed
 from tests.fixture_types import AExecute, CreateArrayDatasetFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 TC = [{"name": "t", "type": "TIME"}, {"name": "c", "type": "CHANNEL"}]

@@ -23,7 +23,7 @@ from core import models
 from tests import seed
 from tests.fixture_types import AExecute, CreateArrayDatasetFactory, GraphQLData
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 COMPLIANCE = "query D($id: ID!) { arrayDataset(id: $id) { pyramidIsLabelCompliant dataArrays { level scaleMethod } } }"

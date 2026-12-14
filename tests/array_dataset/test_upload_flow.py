@@ -15,7 +15,7 @@ from kante.context import HttpContext
 from core.models import DataArray, Folder
 from tests.fixture_types import AExecute, ZarrReader, ZarrUploader
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 REQUEST_ZARR_UPLOAD = """

@@ -7,7 +7,7 @@ from core.models import Folder
 from tests.fixture_types import AExecute
 from tests.seed import create_file, create_folder
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 QUERY = """
     query ($filters: FileFilter) {

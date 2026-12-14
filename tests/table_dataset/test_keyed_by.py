@@ -113,8 +113,7 @@ async def _create(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_table_with_no_axes_cannot_be_keyed_at_all(
     authenticated_context: HttpContext,
 ) -> None:
@@ -148,8 +147,7 @@ async def test_a_table_with_no_axes_cannot_be_keyed_at_all(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_keyed_by_refuses_a_mask_that_consumes_nothing(
     authenticated_context: HttpContext,
 ) -> None:
@@ -171,8 +169,7 @@ async def test_keyed_by_refuses_a_mask_that_consumes_nothing(
     assert "consume nothing" in str(result.errors[0])
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_keyed_by_refuses_a_table_that_produces_nothing(
     authenticated_context: HttpContext,
 ) -> None:
@@ -201,8 +198,7 @@ async def test_keyed_by_refuses_a_table_that_produces_nothing(
     assert "passes through rather than being supplied" in message
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_keyed_by_refuses_the_same_mask_twice(
     authenticated_context: HttpContext,
 ) -> None:
@@ -222,8 +218,7 @@ async def test_keyed_by_refuses_the_same_mask_twice(
     assert "distinct source" in str(result.errors[0])
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_refused_key_edge_leaves_no_table_behind(
     authenticated_context: HttpContext,
 ) -> None:
@@ -245,8 +240,7 @@ async def test_a_refused_key_edge_leaves_no_table_behind(
     )()
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_keying_a_table_does_not_make_the_mask_derived_from_it(
     authenticated_context: HttpContext,
 ) -> None:
@@ -286,8 +280,7 @@ async def test_keying_a_table_does_not_make_the_mask_derived_from_it(
     )()
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_keyed_by_refuses_a_table_with_two_id_axes(
     authenticated_context: HttpContext,
 ) -> None:
@@ -347,8 +340,7 @@ SHAPE_COLUMNS = [
 ]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_keyed_by_refuses_a_lens_and_a_table_by_construction(
     authenticated_context: HttpContext,
 ) -> None:
@@ -374,8 +366,7 @@ async def test_keyed_by_refuses_a_lens_and_a_table_by_construction(
     )()
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_identified_axes_lookup_does_not_repeat_per_keying_source(
     authenticated_context: HttpContext,
 ) -> None:
@@ -432,8 +423,7 @@ async def test_the_identified_axes_lookup_does_not_repeat_per_keying_source(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_kind_that_cannot_key_is_refused_rather_than_raising_keyerror(
     authenticated_context: HttpContext,
 ) -> None:
@@ -486,8 +476,7 @@ async def _field_edges(source: models.CoordinateSystem) -> list[models.Transform
     )()
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_keyed_by_derives_the_axis_split_from_the_two_spaces(
     authenticated_context: HttpContext,
 ) -> None:
@@ -524,8 +513,7 @@ async def test_keyed_by_derives_the_axis_split_from_the_two_spaces(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_keyed_by_and_derived_from_are_two_edges_in_opposite_directions(
     authenticated_context: HttpContext,
 ) -> None:
@@ -564,8 +552,7 @@ async def test_keyed_by_and_derived_from_are_two_edges_in_opposite_directions(
     assert str(edge.pk) != lineage["id"], "two facts, two rows"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_sibling_masks_each_get_their_own_edge(
     authenticated_context: HttpContext,
 ) -> None:
@@ -589,8 +576,7 @@ async def test_sibling_masks_each_get_their_own_edge(
         assert len(await _field_edges(system)) == 1, f"one edge rooted at {system.pk}"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_referenced_index_axis_is_identified_and_the_field_need_not_produce_it(
     authenticated_context: HttpContext,
 ) -> None:

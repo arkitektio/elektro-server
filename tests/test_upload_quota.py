@@ -110,8 +110,7 @@ def _hold(ctx: HttpContext, size: int, **kwargs: object) -> MediaStore:
 # --- roles -------------------------------------------------------------------
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_editor_can_upload(
     db: None, editor_context: HttpContext, quotas: QuotaConfigurer
 ) -> None:
@@ -124,8 +123,7 @@ async def test_an_editor_can_upload(
     assert store.creator_id == editor_context.request.user.id
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_bot_can_upload(
     db: None, bot_context: HttpContext, quotas: QuotaConfigurer
 ) -> None:
@@ -134,8 +132,7 @@ async def test_a_bot_can_upload(
     assert not result.errors, result.errors
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_role_outside_upload_roles_cannot_upload(
     db: None, viewer_context: HttpContext, quotas: QuotaConfigurer
 ) -> None:
@@ -148,8 +145,7 @@ async def test_a_role_outside_upload_roles_cannot_upload(
 # --- per-upload limit --------------------------------------------------------
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_per_upload_quota_is_advertised_and_enforced(
     db: None, authenticated_context: HttpContext, quotas: QuotaConfigurer
 ) -> None:
@@ -168,8 +164,7 @@ async def test_the_per_upload_quota_is_advertised_and_enforced(
     assert result.errors and "per-upload quota" in _errors(result)
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_without_quotas_the_bucket_default_is_advertised(
     db: None, authenticated_context: HttpContext, quotas: QuotaConfigurer
 ) -> None:
@@ -188,8 +183,7 @@ async def test_without_quotas_the_bucket_default_is_advertised(
 # --- totals ------------------------------------------------------------------
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_user_quota_counts_only_that_user(
     db: None,
     authenticated_context: HttpContext,
@@ -206,8 +200,7 @@ async def test_the_user_quota_counts_only_that_user(
     assert not result.errors, result.errors
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_declared_size_counts_toward_the_user_quota(
     db: None, authenticated_context: HttpContext, quotas: QuotaConfigurer
 ) -> None:
@@ -229,8 +222,7 @@ async def test_a_declared_size_counts_toward_the_user_quota(
     assert not result.errors, result.errors
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_user_override_beats_the_org_limit(
     db: None, authenticated_context: HttpContext, quotas: QuotaConfigurer
 ) -> None:
@@ -248,8 +240,7 @@ async def test_a_user_override_beats_the_org_limit(
     assert not result.errors, result.errors
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_org_quota_counts_everyone_and_stays_in_its_org(
     db: None,
     authenticated_context: HttpContext,
@@ -275,8 +266,7 @@ async def test_the_org_quota_counts_everyone_and_stays_in_its_org(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_orphaned_store_frees_its_bytes(
     db: None, authenticated_context: HttpContext, quotas: QuotaConfigurer
 ) -> None:

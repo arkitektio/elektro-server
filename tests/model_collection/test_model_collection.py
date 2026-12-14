@@ -6,7 +6,7 @@ from kante.context import HttpContext
 from core.models import ModelCollection
 from tests.fixture_types import AExecute, NeuronModelFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 CREATE_MODEL_COLLECTION = """

@@ -12,7 +12,7 @@ from kante.context import HttpContext
 from tests.fixture_types import AExecute
 from tests.seed import create_folder
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 QUERY = """
     query List($filters: FolderFilter) {

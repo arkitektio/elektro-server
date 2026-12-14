@@ -23,7 +23,7 @@ from tests.fixture_types import (
     SimulationChainFactory,
 )
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 
 CREATE_COLLECTION = """

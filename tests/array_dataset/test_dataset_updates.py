@@ -23,7 +23,7 @@ from core import models
 from tests import seed
 from tests.fixture_types import AExecute
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 UPDATE = """
 mutation Update($input: UpdateArrayDatasetInput!) {

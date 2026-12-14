@@ -70,8 +70,7 @@ async def _create(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_coordinate_table_owns_a_placeable_space(
     authenticated_context: HttpContext,
 ) -> None:
@@ -118,8 +117,7 @@ async def test_a_coordinate_table_owns_a_placeable_space(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_measurement_table_is_the_feature_collection_case(
     authenticated_context: HttpContext,
 ) -> None:
@@ -149,8 +147,7 @@ async def test_a_measurement_table_is_the_feature_collection_case(
     assert table["derivedFrom"][0]["output"]["id"] == str(system.pk)
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_default_derivation_is_unmappable_even_with_coordinates(
     authenticated_context: HttpContext,
 ) -> None:
@@ -175,8 +172,7 @@ async def test_the_default_derivation_is_unmappable_even_with_coordinates(
     assert result.data["createTableDataset"]["derivedFrom"][0]["kind"] == "UNMAPPABLE"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_identity_across_mismatched_rank_is_rejected(
     authenticated_context: HttpContext,
 ) -> None:
@@ -231,8 +227,7 @@ async def test_an_identity_across_mismatched_rank_is_rejected(
     assert good.data["createTableDataset"]["derivedFrom"][0]["kind"] == "BY_DIMENSION"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_freestanding_table_has_no_edge(
     authenticated_context: HttpContext,
 ) -> None:
@@ -251,8 +246,7 @@ async def test_a_freestanding_table_has_no_edge(
     assert result.data["createTableDataset"]["derivedFrom"] == []
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_out_of_order_coordinate_columns_are_accepted(
     authenticated_context: HttpContext,
 ) -> None:
@@ -291,8 +285,7 @@ async def test_out_of_order_coordinate_columns_are_accepted(
     ]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_spatial_axes_keep_the_order_they_were_declared_in(
     authenticated_context: HttpContext,
 ) -> None:
@@ -318,8 +311,7 @@ async def test_the_spatial_axes_keep_the_order_they_were_declared_in(
     assert [a["name"] for a in axes] == ["y", "t", "x"], "stored exactly as declared"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_coordinate_column_must_be_a_permitted_axis_type(
     authenticated_context: HttpContext,
 ) -> None:
@@ -346,8 +338,7 @@ async def test_a_coordinate_column_must_be_a_permitted_axis_type(
     assert result.errors, "a coordinate column must be SPACE, TIME or INDEX"
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_measurement_column_carries_its_unit_without_becoming_an_axis(
     authenticated_context: HttpContext,
 ) -> None:
@@ -389,8 +380,7 @@ async def test_a_measurement_column_carries_its_unit_without_becoming_an_axis(
     ] == ["object"]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_unparseable_column_unit_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -415,8 +405,7 @@ async def test_an_unparseable_column_unit_is_refused(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_column_that_is_not_measured_refuses_a_unit(
     authenticated_context: HttpContext,
 ) -> None:
@@ -433,8 +422,7 @@ async def test_a_column_that_is_not_measured_refuses_a_unit(
     assert "is not measured" in str(result.errors[0])
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_table_dataset_is_not_editable_beyond_its_name(
     authenticated_context: HttpContext,
 ) -> None:
@@ -510,8 +498,7 @@ async def test_a_table_dataset_is_not_editable_beyond_its_name(
     assert "data lives in it" in str(renamed_space.errors[0])
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_table_dataset_exposes_no_rows(
     authenticated_context: HttpContext,
 ) -> None:
@@ -526,8 +513,7 @@ async def test_the_table_dataset_exposes_no_rows(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_registration_is_not_an_ingest_concern(
     authenticated_context: HttpContext,
 ) -> None:
@@ -544,8 +530,7 @@ async def test_registration_is_not_an_ingest_concern(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_column_descriptions_are_stored_and_carried_onto_axes(
     authenticated_context: HttpContext,
 ) -> None:
@@ -586,8 +571,7 @@ async def test_column_descriptions_are_stored_and_carried_onto_axes(
     assert axes["x"]["description"] is None
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_column_that_declares_no_dtype_records_the_file_s_own(
     authenticated_context: HttpContext,
 ) -> None:
@@ -639,8 +623,7 @@ async def test_a_column_that_declares_no_dtype_records_the_file_s_own(
     ]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_stated_dtype_is_still_checked_against_the_file(
     authenticated_context: HttpContext,
 ) -> None:

@@ -158,8 +158,7 @@ async def _create(ctx: HttpContext, name: str, **extra: object) -> ExecutionResu
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_both_layouts_land_as_two_arrays_of_one_dataset(
     authenticated_context: HttpContext,
 ) -> None:
@@ -202,8 +201,7 @@ async def test_both_layouts_land_as_two_arrays_of_one_dataset(
     ] == [("feature", "features")]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_one_layout_is_legal_and_offers_one_capability(
     authenticated_context: HttpContext,
 ) -> None:
@@ -225,8 +223,7 @@ async def test_one_layout_is_legal_and_offers_one_capability(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_the_keyed_axis_is_produced_and_the_referenced_one_is_not(
     authenticated_context: HttpContext,
 ) -> None:
@@ -269,8 +266,7 @@ async def test_the_keyed_axis_is_produced_and_the_referenced_one_is_not(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_axis_identified_by_nothing_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -300,8 +296,7 @@ async def test_an_axis_identified_by_nothing_is_refused(
     )()
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_axis_identified_two_ways_at_once_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -324,8 +319,7 @@ async def test_an_axis_identified_two_ways_at_once_is_refused(
     )
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_keyed_axis_the_source_cannot_supply_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -365,8 +359,7 @@ async def test_a_keyed_axis_the_source_cannot_supply_is_refused(
     )()
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_two_stores_indexing_one_axis_are_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -388,8 +381,7 @@ async def test_two_stores_indexing_one_axis_are_refused(
     assert "one capability twice" in str(result.errors[0])
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_store_whose_shape_contradicts_the_axes_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -414,8 +406,7 @@ async def test_a_store_whose_shape_contradicts_the_axes_is_refused(
     assert "the same number of them" in str(result.errors[0])
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_an_unfinished_store_is_refused(
     authenticated_context: HttpContext,
 ) -> None:
@@ -464,8 +455,7 @@ def _cube_axes(mask: models.ArrayDataset, features: str, timepoints: str) -> lis
     ]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_rank_three_matrix_is_a_sparse_dataset(
     authenticated_context: HttpContext,
 ) -> None:
@@ -525,8 +515,7 @@ async def test_a_rank_three_matrix_is_a_sparse_dataset(
     assert layouts[1]["indexOrder"] == [0, 2]
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
+@pytest.mark.django_db
 async def test_a_rank_three_edge_still_produces_exactly_one_id(
     authenticated_context: HttpContext,
 ) -> None:

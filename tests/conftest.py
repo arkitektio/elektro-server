@@ -1,3 +1,4 @@
+import inspect
 import json
 import os
 import time
@@ -9,7 +10,7 @@ import boto3
 import psycopg
 import pytest
 from arkitekt_datalayer.models import BigFileStore, ZarrStore
-from asgiref.sync import sync_to_async
+from asgiref.sync import async_to_sync, sync_to_async
 from authentikate import settings as authentikate_settings
 from authentikate.models import Client, Membership, Organization, User
 from botocore.client import BaseClient
@@ -43,6 +44,55 @@ from tests.fixture_types import (
     ZarrStoreFactory,
     ZarrUploader,
 )
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_pyfunc_call(pyfuncitem: pytest.Function) -> bool | None:
+    """Run an async test as Django's TestCase does: on its own loop, called from this thread.
+
+    Its ORM calls then come back to this thread's connection, inside the test's transaction,
+    so a plain ``django_db`` test sees its rows and rolls them back; no ``transaction=True``.
+    """
+    if not inspect.iscoroutinefunction(pyfuncitem.obj):
+        return None
+    names = pyfuncitem._fixtureinfo.argnames
+    async_to_sync(pyfuncitem.obj)(**{name: pyfuncitem.funcargs[name] for name in names})
+    return True
+
+
+@pytest.fixture(scope="session", autouse=True)
+def flush_only_filled_tables() -> Iterator[None]:
+    """A ``transaction=True`` teardown deletes the rows of the tables a test filled.
+
+    Django truncates every table instead, recreating each table's and index's files per test.
+    Its foreign keys are deferred, so the deletes may run in any order in the flush's transaction.
+    """
+    from django.db.backends.postgresql.operations import DatabaseOperations
+
+    def sql_flush(
+        self: DatabaseOperations,
+        style: object,
+        tables: Sequence[str],
+        *,
+        reset_sequences: bool = False,
+        allow_cascade: bool = False,
+    ) -> list[str]:
+        if not tables:
+            return []
+        assert not reset_sequences, "a DELETE flush keeps sequences"
+        quoted = [self.quote_name(table) for table in tables]
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                " UNION ALL ".join(
+                    f"SELECT %s WHERE EXISTS (SELECT 1 FROM {q})" for q in quoted
+                ),
+                quoted,
+            )
+            return [f"DELETE FROM {q};" for (q,) in cursor.fetchall()]
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(DatabaseOperations, "sql_flush", sql_flush)
+        yield
 
 
 @pytest.fixture(scope="function")

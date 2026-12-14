@@ -11,7 +11,7 @@ from kante.context import HttpContext
 
 from tests.fixture_types import AExecute, NeuronModelFactory
 
-pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.asyncio]
+pytestmark = pytest.mark.django_db
 
 CONFIG = {
     "cells": [

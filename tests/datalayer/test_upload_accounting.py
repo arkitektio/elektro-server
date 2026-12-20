@@ -180,7 +180,7 @@ async def test_a_finalization_survives_a_measurement_it_cannot_take(
     def refuse(*args: object, **kwargs: object) -> NoReturn:
         raise RuntimeError("listing is unavailable")
 
-    monkeypatch.setattr(datalayer_module.Datalayer, "measure_prefix_bytes", refuse)
+    monkeypatch.setattr(datalayer_module.Datalayer, "list_store_objects", refuse)
     layer = datalayer_module.get_current_datalayer()
     await sync(store.fill_info)(layer)
 
@@ -209,7 +209,7 @@ async def test_a_failed_measurement_does_not_erase_a_recorded_size(
     def refuse(*args: object, **kwargs: object) -> NoReturn:
         raise RuntimeError("listing is unavailable")
 
-    monkeypatch.setattr(datalayer_module.Datalayer, "measure_prefix_bytes", refuse)
+    monkeypatch.setattr(datalayer_module.Datalayer, "list_store_objects", refuse)
     await sync(store.fill_info)(layer)
 
     store = await ZarrStore.objects.aget(pk=store.pk)

@@ -34,7 +34,7 @@ dependencies = [
     "pgvector>=0.5",
     "model2vec>=0.9",
     "arkitekt-service[telemetry]>=10.1",
-    "arkitekt-datalayer>=4.0.0",
+    "arkitekt-datalayer>=4.1.0",
     "elektro-mechanisms>=0.1,<0.2",
 ]
 
